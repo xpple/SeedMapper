@@ -5,6 +5,7 @@ import com.github.cubiomes.Cubiomes;
 import com.github.cubiomes.Generator;
 import com.github.cubiomes.ItemStack;
 import com.github.cubiomes.LootTableContext;
+import com.github.cubiomes.LootTableState;
 import com.github.cubiomes.OreVeinParameters;
 import com.github.cubiomes.Piece;
 import com.github.cubiomes.Pos;
@@ -367,6 +368,7 @@ public class LocateCommand {
                 .collect(Collectors.toList());
 
             MemorySegment ltcPtr = arena.allocate(Cubiomes.C_POINTER);
+            MemorySegment lootTableState = LootTableState.allocate(arena);
             // count how many loot tables each structure has
             Map<Integer, Integer> lootTableCount = structureStates.stream()
                 .collect(Collectors.toMap(state -> (int) StructureConfig.structType(state.structureConfig), state -> Cubiomes.getLootTableCountForStructure(StructureConfig.structType(state.structureConfig), version)));
@@ -455,12 +457,12 @@ public class LocateCommand {
                                     }
                                     continue;
                                 }
-                                Cubiomes.set_loot_prng_type(lootTableContext, Cubiomes.JAVA_RANDOM());
-                                Cubiomes.set_loot_seed(lootTableContext, lootSeeds.getAtIndex(Cubiomes.C_LONG_LONG, j));
-                                Cubiomes.generate_loot(lootTableContext);
-                                int lootCount = LootTableContext.generated_item_count(lootTableContext);
+                                Cubiomes.set_loot_prng_type(lootTableState, Cubiomes.JAVA_RANDOM());
+                                Cubiomes.set_loot_seed(lootTableState, lootSeeds.getAtIndex(Cubiomes.C_LONG_LONG, j));
+                                Cubiomes.generate_loot(lootTableContext, lootTableState);
+                                int lootCount = LootTableState.generated_item_count(lootTableState);
                                 for (int k = 0; k < lootCount; k++) {
-                                    MemorySegment itemStack = ItemStack.asSlice(LootTableContext.generated_items(lootTableContext), k);
+                                    MemorySegment itemStack = ItemStack.asSlice(LootTableState.generated_items(lootTableState), k);
                                     if (Cubiomes.get_global_item_id(lootTableContext, ItemStack.item(itemStack)) == itemPredicate.item() && itemPredicate.enchantmensPredicate().test(itemStack)) {
                                         foundInStructure += ItemStack.count(itemStack);
                                     }

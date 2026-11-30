@@ -2,6 +2,7 @@ package dev.xpple.seedmapper.command.commands;
 
 import com.github.cubiomes.Cubiomes;
 import com.github.cubiomes.LootTableContext;
+import com.github.cubiomes.LootTableState;
 import com.github.cubiomes.RandomSource;
 import com.github.cubiomes.RandomState;
 import com.github.cubiomes.Xoroshiro;
@@ -21,6 +22,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
@@ -110,14 +112,15 @@ public class VaultCommand {
             if (lootTableContext == null) {
                 throw CommandExceptions.INCOMPATIBLE_PARAMETERS_EXCEPTION.create();
             }
-            Cubiomes.set_loot_prng_type(lootTableContext, Cubiomes.XOROSHIRO());
-            Cubiomes.set_internal_loot_seed(lootTableContext, state);
+            MemorySegment lootTableState = LootTableState.allocate(arena);
+            Cubiomes.set_loot_prng_type(lootTableState, Cubiomes.XOROSHIRO());
+            Cubiomes.set_internal_loot_seed(lootTableState, state);
 
             for (int i = 0; i < offset; i++) {
-                Cubiomes.generate_loot(lootTableContext);
+                Cubiomes.generate_loot(lootTableContext, lootTableState);
             }
 
-            showLoot(source, lootTableContext, amount);
+            showLoot(source, lootTableContext, lootTableState, amount);
         }
         return Command.SINGLE_SUCCESS;
     }
@@ -147,15 +150,16 @@ public class VaultCommand {
             if (lootTableContext == null) {
                 throw CommandExceptions.INCOMPATIBLE_PARAMETERS_EXCEPTION.create();
             }
-            Cubiomes.set_loot_prng_type(lootTableContext, Cubiomes.XOROSHIRO());
-            Cubiomes.set_internal_loot_seed(lootTableContext, state);
+            MemorySegment lootTableState = LootTableState.allocate(arena);
+            Cubiomes.set_loot_prng_type(lootTableState, Cubiomes.XOROSHIRO());
+            Cubiomes.set_internal_loot_seed(lootTableState, state);
 
-            showLoot(source, lootTableContext, amount);
+            showLoot(source, lootTableContext, lootTableState, amount);
         }
         return Command.SINGLE_SUCCESS;
     }
 
-    private static void showLoot(CustomClientCommandSource source, MemorySegment lootTableContext, int amount) {
+    private static void showLoot(CustomClientCommandSource source, MemorySegment lootTableContext, MemorySegment lootTableState, int amount) {
         Optional<Registry<Enchantment>> optionalEnchantmentRegistry = source.getPlayer().registryAccess().lookup(Registries.ENCHANTMENT);
         if (optionalEnchantmentRegistry.isEmpty()) {
             return;
@@ -167,8 +171,8 @@ public class VaultCommand {
         }
         Registry<MobEffect> mobEffectRegistry = optionalMobEffectRegistry.get();
         for (int i = 0; i < amount; i++) {
-            List<ItemStack> itemStacks = generateLoot(lootTableContext, enchantmentRegistry, mobEffectRegistry);
-            MutableComponent component = net.minecraft.network.chat.ComponentUtils.formatList(itemStacks, Component.literal(", "), ItemStack::getDisplayName);
+            List<ItemStack> itemStacks = generateLoot(lootTableContext, lootTableState, enchantmentRegistry, mobEffectRegistry);
+            MutableComponent component = ComponentUtils.formatList(itemStacks, Component.literal(", "), ItemStack::getDisplayName);
             source.sendFeedback(Component.literal("%d. ".formatted(i + 1)).append(component));
         }
     }
@@ -209,12 +213,12 @@ public class VaultCommand {
         return ltcPtr.get(ValueLayout.ADDRESS, 0).reinterpret(LootTableContext.sizeof());
     }
 
-    private static List<ItemStack> generateLoot(MemorySegment lootTableContext, Registry<Enchantment> enchantmentRegistry, @Nullable Registry<MobEffect> mobEffectRegistry) {
-        Cubiomes.generate_loot(lootTableContext);
-        int lootCount = LootTableContext.generated_item_count(lootTableContext);
+    private static List<ItemStack> generateLoot(MemorySegment lootTableContext, MemorySegment lootTableState, Registry<Enchantment> enchantmentRegistry, @Nullable Registry<MobEffect> mobEffectRegistry) {
+        Cubiomes.generate_loot(lootTableContext, lootTableState);
+        int lootCount = LootTableState.generated_item_count(lootTableState);
         List<ItemStack> generatedLoot = new ArrayList<>(lootCount);
         for (int lootIdx = 0; lootIdx < lootCount; lootIdx++) {
-            MemorySegment itemStackInternal = com.github.cubiomes.ItemStack.asSlice(LootTableContext.generated_items(lootTableContext), lootIdx);
+            MemorySegment itemStackInternal = com.github.cubiomes.ItemStack.asSlice(LootTableState.generated_items(lootTableState), lootIdx);
             ItemStack itemStack = CubiomesHelper.convertItemStack(lootTableContext, itemStackInternal, enchantmentRegistry);
             if (mobEffectRegistry != null) {
                 CubiomesHelper.setMobEffectAsLore(itemStack, itemStackInternal, mobEffectRegistry);
@@ -256,16 +260,17 @@ public class VaultCommand {
                 if (lootTableContext == null) {
                     return;
                 }
-                Cubiomes.set_loot_prng_type(lootTableContext, Cubiomes.XOROSHIRO());
-                Cubiomes.set_internal_loot_seed(lootTableContext, state);
+                MemorySegment lootTableState = LootTableState.allocate(arena);
+                Cubiomes.set_loot_prng_type(lootTableState, Cubiomes.XOROSHIRO());
+                Cubiomes.set_internal_loot_seed(lootTableState, state);
 
                 for (int i = 0; i < this.startingOffset; i++) {
-                    Cubiomes.generate_loot(lootTableContext);
+                    Cubiomes.generate_loot(lootTableContext, lootTableState);
                 }
 
                 offsetLoop:
                 for (int i = 0; i < Configs.MaxVaultAttempts; i++) {
-                    List<ItemStack> generatedLoot = generateLoot(lootTableContext, enchantmentRegistry, null);
+                    List<ItemStack> generatedLoot = generateLoot(lootTableContext, lootTableState, enchantmentRegistry, null);
                     List<ItemStack> reversed = this.ejectedItems.reversed();
                     if (reversed.size() != generatedLoot.size()) {
                         continue;
@@ -293,7 +298,7 @@ public class VaultCommand {
                     }
 
                     source.sendFeedback(Component.translatable("command.vault.computedOffset", ExtraComponentUtils.formatNumber(this.startingOffset + i + 1)));
-                    source.sendFeedback(Component.translatable("command.vault.sequenceState", formatState(RandomSource.xr(LootTableContext.prng_state(lootTableContext)))));
+                    source.sendFeedback(Component.translatable("command.vault.sequenceState", formatState(RandomSource.xr(LootTableState.prng_state(lootTableState)))));
                     return;
                 }
 

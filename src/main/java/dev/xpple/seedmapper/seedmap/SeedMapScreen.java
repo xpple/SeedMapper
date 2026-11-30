@@ -3,6 +3,7 @@ package dev.xpple.seedmapper.seedmap;
 import com.github.cubiomes.Cubiomes;
 import com.github.cubiomes.ItemStack;
 import com.github.cubiomes.LootTableContext;
+import com.github.cubiomes.LootTableState;
 import com.github.cubiomes.Piece;
 import com.github.cubiomes.Pos;
 import com.github.cubiomes.StructureSaltConfig;
@@ -392,16 +393,17 @@ public class SeedMapScreen extends Screen {
                         continue;
                     }
                     MemorySegment lootTableContext = ltcPtr.get(ValueLayout.ADDRESS, 0).reinterpret(LootTableContext.sizeof());
+                    MemorySegment lootTableState = LootTableState.allocate(tempArena);
                     MemorySegment chestPosInternal = Pos.asSlice(chestPoses, chestIdx);
                     BlockPos chestPos = new BlockPos(Pos.x(chestPosInternal), 0, Pos.z(chestPosInternal));
                     long lootSeed = lootSeeds.getAtIndex(Cubiomes.C_LONG_LONG, chestIdx);
-                    Cubiomes.set_loot_prng_type(lootTableContext, Cubiomes.JAVA_RANDOM());
-                    Cubiomes.set_loot_seed(lootTableContext, lootSeed);
-                    Cubiomes.generate_loot(lootTableContext);
-                    int lootCount = LootTableContext.generated_item_count(lootTableContext);
+                    Cubiomes.set_loot_prng_type(lootTableState, Cubiomes.JAVA_RANDOM());
+                    Cubiomes.set_loot_seed(lootTableState, lootSeed);
+                    Cubiomes.generate_loot(lootTableContext, lootTableState);
+                    int lootCount = LootTableState.generated_item_count(lootTableState);
                     SimpleContainer container = new SimpleContainer(3 * 9);
                     for (int lootIdx = 0; lootIdx < lootCount; lootIdx++) {
-                        MemorySegment itemStackInternal = ItemStack.asSlice(LootTableContext.generated_items(lootTableContext), lootIdx);
+                        MemorySegment itemStackInternal = ItemStack.asSlice(LootTableState.generated_items(lootTableState), lootIdx);
                         var itemStack = CubiomesHelper.convertItemStack(lootTableContext, itemStackInternal, this.enchantmentsRegistry);
                         CubiomesHelper.setMobEffectAsLore(itemStack, itemStackInternal, this.mobEffectRegistry);
                         container.addItem(itemStack);
