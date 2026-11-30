@@ -11,6 +11,7 @@
     "SDLEventHandlerMixin",
     "baritone.CustomGoalProcessMixin",
     "baritone.PathingBehaviorMixin",
+    "DebugEntryBiomeMixin",
     "simplewaypoints.SerializationHelperInvoker"
   ],
   "injectors": {
