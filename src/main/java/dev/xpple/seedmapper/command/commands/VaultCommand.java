@@ -239,20 +239,15 @@ public class VaultCommand {
         }
 
         public void predictLoot(boolean isOminous) {
-            CustomClientCommandSource source = CustomClientCommandSource.makeFakeCommandSource();
-            if (source == null) {
-                LOGGER.warn("Loot prediction could not succeed because source was null!");
-                return;
-            }
-            Optional<Registry<Enchantment>> optionalEnchantmentRegistry = source.getPlayer().registryAccess().lookup(Registries.ENCHANTMENT);
+            Optional<Registry<Enchantment>> optionalEnchantmentRegistry = CustomClientCommandSource.getPlayer(null).registryAccess().lookup(Registries.ENCHANTMENT);
             if (optionalEnchantmentRegistry.isEmpty()) {
                 return;
             }
             Registry<Enchantment> enchantmentRegistry = optionalEnchantmentRegistry.get();
             try (Arena arena = Arena.ofConfined()) {
-                SeedIdentifier seedIdentifier = source.getSeed().getSecond();
+                SeedIdentifier seedIdentifier = CustomClientCommandSource.getSeedOrThrow(null).getSecond();
                 long seed = seedIdentifier.seed();
-                int version = source.getVersion();
+                int version = CustomClientCommandSource.getVersionOrThrow(null);
                 RandomSupport.Seed128bit seed128bit = getVaultSeed(isOminous, seed);
                 MemorySegment state = allocRandomState(arena, seed128bit);
 
@@ -297,14 +292,14 @@ public class VaultCommand {
                         }
                     }
 
-                    source.sendFeedback(Component.translatable("command.vault.computedOffset", ExtraComponentUtils.formatNumber(this.startingOffset + i + 1)));
-                    source.sendFeedback(Component.translatable("command.vault.sequenceState", formatState(RandomSource.xr(LootTableState.prng_state(lootTableState)))));
+                    CustomClientCommandSource.sendFeedback(null, Component.translatable("command.vault.computedOffset", ExtraComponentUtils.formatNumber(this.startingOffset + i + 1)));
+                    CustomClientCommandSource.sendFeedback(null, Component.translatable("command.vault.sequenceState", formatState(RandomSource.xr(LootTableState.prng_state(lootTableState)))));
                     return;
                 }
 
-                source.sendError(Component.translatable("command.vault.failed", Configs.MaxVaultAttempts));
+                CustomClientCommandSource.sendError(null, Component.translatable("command.vault.failed", Configs.MaxVaultAttempts));
             } catch (CommandSyntaxException e) {
-                source.sendError(error((MutableComponent) e.getRawMessage()));
+                CustomClientCommandSource.sendError(null, error((MutableComponent) e.getRawMessage()));
             }
         }
 

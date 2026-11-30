@@ -24,11 +24,9 @@ public final class SeedDatabaseHelper {
     private static final Map<String, Long> connectionToSeed = new HashMap<>();
     private static final Map<Long, Long> hashedSeedToSeed = new HashMap<>();
 
-    public static @Nullable SeedIdentifier getSeed(String connection, @Nullable Long hashedSeed) {
-        return Optional
-            .ofNullable(connectionToSeed.get(connection))
-            .or(() -> Optional.ofNullable(hashedSeed)
-                .flatMap(key -> Optional.ofNullable(hashedSeedToSeed.get(key))))
+    public static @Nullable SeedIdentifier getSeed(String connection, long hashedSeed) {
+        return Optional.ofNullable(connectionToSeed.get(connection))
+            .or(() -> Optional.ofNullable(hashedSeedToSeed.get(hashedSeed)))
             .map(SeedIdentifier::new)
             .orElse(null);
     }

@@ -13,10 +13,14 @@ import java.util.Map;
 public class SeedResolutionAdapter extends TypeAdapter<SeedResolutionArgument.SeedResolution> {
 
     private static final Map<String, SeedResolutionArgument.SeedResolution.Method> FROM_OLD_KEYS = Map.of(
-        "CommandSource", SeedResolutionArgument.SeedResolution.Method.COMMAND_SOURCE,
         "SavedSeedsConfig", SeedResolutionArgument.SeedResolution.Method.SAVED_SEEDS_CONFIG,
         "OnlineDatabase", SeedResolutionArgument.SeedResolution.Method.ONLINE_DATABASE,
         "SeedConfig", SeedResolutionArgument.SeedResolution.Method.SEED_CONFIG
+    );
+
+    private static final List<String> DELETED_KEYS = List.of(
+        "CommandSource",
+        "command_source"
     );
 
     @Override
@@ -34,6 +38,9 @@ public class SeedResolutionAdapter extends TypeAdapter<SeedResolutionArgument.Se
         reader.beginArray();
         while (reader.hasNext()) {
             String key = reader.nextString();
+            if (DELETED_KEYS.contains(key)) {
+                continue;
+            }
             SeedResolutionArgument.SeedResolution.Method method = FROM_OLD_KEYS.get(key);
             if (method != null) {
                 methods.add(method);

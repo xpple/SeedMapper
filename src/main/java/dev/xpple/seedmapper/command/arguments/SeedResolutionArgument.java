@@ -70,7 +70,7 @@ public class SeedResolutionArgument implements ArgumentType<SeedResolutionArgume
         private final StringReader reader;
         private @Nullable Consumer<SuggestionsBuilder> suggestor;
 
-        private final List<SeedResolution.Method> methods = new ArrayList<>(Arrays.asList(SeedResolution.Method.values()));
+        private final List<SeedResolution.Method> methods = new ArrayList<>(Arrays.stream(SeedResolution.Method.values()).filter(SeedResolution.Method::isConfigurable).toList());
         private final List<SeedResolution.Method> order = new ArrayList<>();
 
         private Parser(StringReader reader) {
@@ -115,7 +115,7 @@ public class SeedResolutionArgument implements ArgumentType<SeedResolutionArgume
         private final List<Method> methods;
 
         public SeedResolution() {
-            this.methods = List.of(Method.values());
+            this.methods = Arrays.stream(Method.values()).filter(Method::isConfigurable).toList();
         }
 
         public SeedResolution(List<Method> methods) {
@@ -129,22 +129,28 @@ public class SeedResolutionArgument implements ArgumentType<SeedResolutionArgume
 
         public enum Method implements StringRepresentable {
 
-            COMMAND_SOURCE("command_source"),
-            SAVED_SEEDS_CONFIG("saved_seeds_config"),
-            ONLINE_DATABASE("online_database"),
-            SEED_CONFIG("seed_config");
+            COMMAND_SOURCE("command_source", false),
+            SAVED_SEEDS_CONFIG("saved_seeds_config", true),
+            ONLINE_DATABASE("online_database", true),
+            SEED_CONFIG("seed_config", true);
 
             public static final StringRepresentable.EnumCodec<Method> CODEC = StringRepresentable.fromEnum(Method::values);
 
             private final String name;
+            private final boolean configurable;
 
-            Method(String name) {
+            Method(String name, boolean configurable) {
                 this.name = name;
+                this.configurable = configurable;
             }
 
             @Override
             public String getSerializedName() {
                 return this.name;
+            }
+
+            public boolean isConfigurable() {
+                return this.configurable;
             }
 
             @Override

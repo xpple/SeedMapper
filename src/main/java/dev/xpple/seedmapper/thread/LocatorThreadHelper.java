@@ -4,6 +4,7 @@ import com.mojang.brigadier.Command;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.logging.LogUtils;
 import dev.xpple.seedmapper.command.CommandExceptions;
+import dev.xpple.seedmapper.command.CustomClientCommandSource;
 import dev.xpple.seedmapper.util.CheckedSupplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -64,16 +65,16 @@ public final class LocatorThreadHelper {
                 return 0;
             }
         });
-        Minecraft.getInstance().player.sendSystemMessage(Component.translatable("command.locate.taskStarted"));
+        CustomClientCommandSource.sendFeedback(null, Component.translatable("command.locate.taskStarted"));
         return Command.SINGLE_SUCCESS;
     }
 
     public static void stop() {
         if (currentTask != null && !currentTask.isDone()) {
             currentTask.cancel(true);
-            Minecraft.getInstance().player.sendSystemMessage(Component.translatable("command.locate.taskStopped"));
+            CustomClientCommandSource.sendFeedback(null, Component.translatable("command.locate.taskStopped"));
         } else {
-            Minecraft.getInstance().player.sendSystemMessage(error(Component.translatable("command.locate.noTaskRunning")));
+            CustomClientCommandSource.sendError(null, Component.translatable("command.locate.noTaskRunning"));
         }
     }
 

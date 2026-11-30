@@ -5,7 +5,6 @@ import com.github.cubiomes.StructureConfig;
 import com.github.cubiomes.StructureConfigProvider;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import dev.xpple.betterconfig.api.BetterConfigAPI;
 import dev.xpple.betterconfig.api.ModConfigBuilder;
@@ -155,11 +154,11 @@ public class SeedMapper implements ClientModInitializer {
                 return 0;
             }
             String structureString = StructurePredicateArgument.STRUCTURES.inverse().get(stype);
-            Pair<SeedResolutionArgument.SeedResolution.Method, SeedIdentifier> seedPair = CustomClientCommandSource.getSeed(null);
-            if (seedPair == null) {
+            var seedPair = CustomClientCommandSource.getSeed(null);
+            if (seedPair.isEmpty()) {
                 return 1;
             }
-            Integer salt = seedPair.getSecond().customStructureSalts().get(structureString);
+            Integer salt = seedPair.get().getSecond().customStructureSalts().get(structureString);
             if (salt != null) {
                 StructureConfig.salt(sconf, salt);
             }

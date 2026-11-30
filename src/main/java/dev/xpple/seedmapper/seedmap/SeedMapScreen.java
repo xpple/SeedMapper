@@ -10,6 +10,7 @@ import com.github.cubiomes.StructureSaltConfig;
 import com.github.cubiomes.StructureVariant;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.xpple.seedmapper.command.CustomClientCommandSource;
 import dev.xpple.seedmapper.command.commands.LocateCommand;
 import dev.xpple.seedmapper.config.Configs;
 import dev.xpple.seedmapper.feature.StructureChecks;
@@ -25,7 +26,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.Registry;
@@ -511,10 +511,7 @@ public class SeedMapScreen extends Screen {
         try {
             waypointsApi.addWaypoint(identifier, CubiomesHelper.getMinecraftDimension(this.seedMapRenderer.getSeedMapData().getSeedIdentifierWithDimension().dimension()), waypointName, this.markerWidget.featureLocation());
         } catch (CommandSyntaxException e) {
-            LocalPlayer player = this.minecraft.player;
-            if (player != null) {
-                player.sendSystemMessage(error((MutableComponent) e.getRawMessage()));
-            }
+            CustomClientCommandSource.sendError(null, (MutableComponent) e.getRawMessage());
             return false;
         }
         this.waypointNameEditBox.setValue("");

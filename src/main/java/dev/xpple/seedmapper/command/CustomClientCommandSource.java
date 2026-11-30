@@ -3,8 +3,8 @@ package dev.xpple.seedmapper.command;
 import com.github.cubiomes.Cubiomes;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
-import dev.xpple.seedmapper.command.arguments.DimensionArgument;
 import dev.xpple.seedmapper.command.arguments.SeedResolutionArgument;
 import dev.xpple.seedmapper.command.arguments.VersionArgument;
 import dev.xpple.seedmapper.config.Configs;
@@ -67,20 +67,32 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
     @Override
     @ThreadSafe
     public void sendFeedback(Component message) {
+        sendFeedback(this, message);
+    }
+
+    @ThreadSafe
+    public static void sendFeedback(@Nullable CustomClientCommandSource source, Component message) {
+        Minecraft minecraft = getClient(source);
         Runnable action = () -> {
-            this.client.gui.hud.getChat().addClientSystemMessage(message);
-            this.client.getNarrator().saySystemChatQueued(message);
+            minecraft.gui.hud.getChat().addClientSystemMessage(message);
+            minecraft.getNarrator().saySystemChatQueued(message);
         };
-        if (this.client.isSameThread()) {
+        if (minecraft.isSameThread()) {
             action.run();
         } else {
-            this.client.schedule(action);
+            minecraft.schedule(action);
         }
     }
 
     @Override
+    @ThreadSafe
     public void sendError(Component message) {
-        this.sendFeedback(error(Component.empty().append(message)));
+        sendError(this, message);
+    }
+
+    @ThreadSafe
+    public static void sendError(@Nullable CustomClientCommandSource source, Component message) {
+        sendFeedback(source, error(Component.empty().append(message)));
     }
 
     @Override
@@ -88,9 +100,19 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
         return this.client;
     }
 
+    public static Minecraft getClient(@Nullable CustomClientCommandSource source) {
+        return Optional.ofNullable(source).map(FabricClientCommandSource::getClient).orElse(Minecraft.getInstance());
+    }
+
     @Override
     public LocalPlayer getPlayer() {
-        return this.getClient().player;
+        return getPlayer(this);
+    }
+
+    public static LocalPlayer getPlayer(@Nullable CustomClientCommandSource source) {
+        LocalPlayer player = getClient(source).player;
+        assert player != null;
+        return player;
     }
 
     @Override
@@ -111,6 +133,14 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
     @Override
     public ClientLevel getLevel() {
         return this.level;
+    }
+
+    public static ClientLevel getLevel(@Nullable CustomClientCommandSource source) {
+        ClientLevel level = Optional.ofNullable(source)
+            .map(FabricClientCommandSource::getLevel)
+            .orElse(Minecraft.getInstance().level);
+        assert level != null;
+        return level;
     }
 
     @Override
@@ -145,19 +175,20 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
     }
 
     public Pair<SeedResolutionArgument.SeedResolution.Method, SeedIdentifier> getSeed() throws CommandSyntaxException {
-        Pair<SeedResolutionArgument.SeedResolution.Method, SeedIdentifier> seedPair = getSeed(this);
-        if (seedPair == null) {
-            throw CommandExceptions.NO_SEED_AVAILABLE_EXCEPTION.create();
-        }
-        return seedPair;
+        return getSeedOrThrow(this);
     }
 
-    public static @Nullable Pair<SeedResolutionArgument.SeedResolution.Method, SeedIdentifier> getSeed(@Nullable CustomClientCommandSource source) {
-        Optional<CustomClientCommandSource> optionalSource = Optional.ofNullable(source);
+    public static Optional<Pair<SeedResolutionArgument.SeedResolution.Method, SeedIdentifier>> getSeed(@Nullable CustomClientCommandSource source) {
+        if (source != null) {
+            if (source.getMeta("seed") instanceof Long seed) {
+                return Optional.of(Pair.of(SeedResolutionArgument.SeedResolution.Method.COMMAND_SOURCE, new SeedIdentifier(seed)));
+            }
+        }
+
         SeedIdentifier seed;
         for (SeedResolutionArgument.SeedResolution.Method method : Configs.SeedResolutionOrder) {
             seed = switch (method) {
-                case COMMAND_SOURCE -> optionalSource.map(s -> s.getMeta("seed")).map(s -> new SeedIdentifier((long) s)).orElse(null);
+                case COMMAND_SOURCE -> throw new AssertionError();
                 case SEED_CONFIG -> Configs.Seed;
                 case SAVED_SEEDS_CONFIG -> {
                     String key = SimpleWaypointsAPI.getInstance().getWorldIdentifier(Minecraft.getInstance());
@@ -171,50 +202,83 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
                         yield null;
                     }
                     String key = clientPacketListener.getConnection().getRemoteAddress().toString();
-                    Long hashedSeed = optionalSource
-                        .map(CustomClientCommandSource::getLevel)
-                        .or(() -> Optional.ofNullable(minecraft.level))
-                        .map(l -> l.getBiomeManager().biomeZoomSeed)
-                        .orElse(null);
-                    yield SeedDatabaseHelper.getSeed(key, hashedSeed);
+                    yield SeedDatabaseHelper.getSeed(key, getLevel(source).getBiomeManager().biomeZoomSeed);
                 }
             };
             if (seed != null) {
-                return Pair.of(method, seed);
+                return Optional.of(Pair.of(method, seed));
             }
         }
-        return null;
+        return Optional.empty();
     }
 
-    public int getDimension() throws CommandSyntaxException {
-        Object dimensionMeta = this.getMeta("dimension");
-        if (dimensionMeta != null) {
-            return (int) dimensionMeta;
-        }
-        try {
-            return DimensionArgument.dimension().parse(new StringReader(this.getLevel().dimension().identifier().getPath()));
-        } catch (CommandSyntaxException _) {
-        }
-        return inferDimension(this.getLevel().dimensionType());
+    public static Pair<SeedResolutionArgument.SeedResolution.Method, SeedIdentifier> getSeedOrThrow(@Nullable CustomClientCommandSource source) throws CommandSyntaxException {
+        return getSeed(source).orElseThrow(CommandExceptions.NO_SEED_AVAILABLE_EXCEPTION::create);
+    }
+
+    public int getDimension() {
+        return getDimension(this);
+    }
+
+    public static int getDimension(@Nullable CustomClientCommandSource source) {
+        return Optional.ofNullable(source)
+            .map(s -> s.getMeta("dimension"))
+            .flatMap(m -> Optional.ofNullable(m instanceof Integer dimension ? dimension : null))
+            .orElseGet(() -> inferDimension(getLevel(source).dimensionType()));
     }
 
     public int getVersion() throws CommandSyntaxException {
-        Object versionMeta = this.getMeta("version");
-        if (versionMeta != null) {
-            return (int) versionMeta;
+        return getVersionOrThrow(this);
+    }
+
+    public static Either<Integer, CommandSyntaxException> getVersion(@Nullable CustomClientCommandSource source) {
+        return Optional.ofNullable(source)
+            .map(s -> s.getMeta("version"))
+            .flatMap(m -> Optional.ofNullable(m instanceof Integer version ? version : null))
+            .map(Either::<Integer, CommandSyntaxException>left)
+            .or(() -> getSeed(source)
+                .map(Pair::getSecond)
+                .flatMap(s -> Optional.ofNullable(s.hasVersion() ? s.version() : null))
+                .map(Either::left))
+            .orElseGet(() -> {
+                try {
+                    return Either.left(VersionArgument.version().parse(new StringReader(SharedConstants.getCurrentVersion().name())));
+                } catch (CommandSyntaxException e) {
+                    return Either.right(e);
+                }
+            });
+    }
+
+    public static int getVersionOrThrow(@Nullable CustomClientCommandSource source) throws CommandSyntaxException {
+        Either<Integer, CommandSyntaxException> result = getVersion(source);
+        if (result.right().isPresent()) {
+            throw result.right().get();
         }
-        if (this.getSeed().getSecond().hasVersion()) {
-            return this.getSeed().getSecond().version();
-        }
-        return VersionArgument.version().parse(new StringReader(SharedConstants.getCurrentVersion().name()));
+        return result.left().orElseThrow();
     }
 
     public int getGeneratorFlags() throws CommandSyntaxException {
-        Object generatorFlagsMeta = this.getMeta("generatorFlags");
-        if (generatorFlagsMeta != null) {
-            return (int) generatorFlagsMeta;
+        return getGeneratorFlagsOrThrow(this);
+    }
+
+    public static Either<Integer, CommandSyntaxException> getGeneratorFlags(@Nullable CustomClientCommandSource source) {
+        return Optional.ofNullable(source)
+            .map(s -> s.getMeta("generatorFlags"))
+            .flatMap(m -> Optional.ofNullable(m instanceof Integer flags ? flags : null))
+            .map(Either::<Integer, CommandSyntaxException>left)
+            .or(() -> getSeed(source)
+                .map(Pair::getSecond)
+                .map(SeedIdentifier::generatorFlags)
+                .map(Either::left))
+            .orElseGet(() -> Either.right(CommandExceptions.NO_SEED_AVAILABLE_EXCEPTION.create()));
+    }
+
+    public static int getGeneratorFlagsOrThrow(@Nullable CustomClientCommandSource source) throws CommandSyntaxException {
+        Either<Integer, CommandSyntaxException> result = getGeneratorFlags(source);
+        if (result.right().isPresent()) {
+            throw result.right().get();
         }
-        return this.getSeed().getSecond().generatorFlags();
+        return result.left().orElseThrow();
     }
 
     public static int inferDimension(DimensionType dimensionType) {
@@ -223,20 +287,5 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
             case OVERWORLD -> Cubiomes.DIM_OVERWORLD();
             case END -> Cubiomes.DIM_END();
         };
-    }
-
-    public static @Nullable CustomClientCommandSource makeFakeCommandSource() {
-        Minecraft minecraft = Minecraft.getInstance();
-        ClientPacketListener connection = minecraft.getConnection();
-        if (connection == null) {
-            return null;
-        }
-        PermissionSet playerPermissions = permission -> {
-            LocalPlayer player = minecraft.player;
-            return player != null && player.permissions().hasPermission(permission);
-        };
-
-        ClientSuggestionProvider suggestionProvider = new ClientSuggestionProvider(connection, minecraft, playerPermissions.union(ClientPacketListener.ALLOW_RESTRICTED_COMMANDS));
-        return CustomClientCommandSource.of((FabricClientCommandSource) suggestionProvider);
     }
 }
