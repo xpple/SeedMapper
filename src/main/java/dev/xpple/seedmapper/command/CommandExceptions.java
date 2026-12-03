@@ -32,6 +32,7 @@ public final class CommandExceptions {
     public static final DynamicCommandExceptionType NO_STRUCTURE_FOUND_EXCEPTION = new DynamicCommandExceptionType(arg -> Component.translatable("commands.exceptions.noStructureFound", arg));
     public static final DynamicCommandExceptionType NO_ORE_VEIN_FOUND_EXCEPTION = new DynamicCommandExceptionType(arg -> Component.translatable("commands.exceptions.noOreVeinFound", arg));
     public static final DynamicCommandExceptionType NO_CANYON_FOUND_EXCEPTION = new DynamicCommandExceptionType(arg -> Component.translatable("commands.exceptions.noCanyonFound", arg));
+    public static final DynamicCommandExceptionType NO_OVERWORLD_FOSSIL_FOUND_EXCEPTION = new DynamicCommandExceptionType(arg -> Component.translatable("commands.exceptions.noOverworldFossilFound", arg));
     public static final SimpleCommandExceptionType INVALID_DIMENSION_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.invalidDimension"));
     public static final SimpleCommandExceptionType INCOMPATIBLE_PARAMETERS_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.incompatibleParameters"));
     public static final SimpleCommandExceptionType BIOME_WRONG_VERSION_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.biomeWrongVersion"));
@@ -39,6 +40,7 @@ public final class CommandExceptions {
     public static final SimpleCommandExceptionType CANYON_WRONG_VERSION_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.canyonWrongVersion"));
     public static final SimpleCommandExceptionType CAVE_WRONG_VERSION_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.caveWrongVersion"));
     public static final SimpleCommandExceptionType SINKHOLE_WRONG_VERSION_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.sinkholeWrongVersion"));
+    public static final SimpleCommandExceptionType OVERWORLD_FOSSIL_WRONG_VERSION_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.overworldFossilWrongVersion"));
     public static final SimpleCommandExceptionType LOOT_NOT_SUPPORTED_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.lootNotSupported"));
     public static final SimpleCommandExceptionType LOOT_NOT_AVAILABLE_EXCEPTION = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.lootNotAvailable"));
     public static final SimpleCommandExceptionType COULD_NOT_DETERMINE_WORLD_IDENTIFIER = new SimpleCommandExceptionType(Component.translatable("commands.exceptions.couldNotDetermineWorldIdentifier"));

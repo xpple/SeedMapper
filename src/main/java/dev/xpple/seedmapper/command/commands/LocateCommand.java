@@ -2,6 +2,7 @@ package dev.xpple.seedmapper.command.commands;
 
 import com.github.cubiomes.CanyonCarverConfig;
 import com.github.cubiomes.Cubiomes;
+import com.github.cubiomes.FossilVariant;
 import com.github.cubiomes.Generator;
 import com.github.cubiomes.ItemStack;
 import com.github.cubiomes.LootTableContext;
@@ -100,7 +101,9 @@ public class LocateCommand {
                     .then(argument("variantdata", bool())
                         .executes(ctx -> submit(() -> locateStructure(CustomClientCommandSource.of(ctx.getSource()), getStructurePredicate(ctx, "structure"), getBool(ctx, "variantdata"))))))
                 .then(literal("stronghold")
-                    .executes(ctx -> submit(() -> locateStronghold(CustomClientCommandSource.of(ctx.getSource()))))))
+                    .executes(ctx -> submit(() -> locateStronghold(CustomClientCommandSource.of(ctx.getSource())))))
+                .then(literal("overworld_fossil")
+                    .executes(ctx -> submit(() -> locateOverworldFossil(CustomClientCommandSource.of(ctx.getSource()))))))
             .then(literal("loot")
                 .then(argument("amount", integer(1))
                     .then(argument("item", itemAndEnchantments())
@@ -303,6 +306,65 @@ public class LocateCommand {
                     .append(Component.translatable("command.locate.feature.stronghold.portalNoEyes", ExtraComponentUtils.formatXZ(portalRoomX, portalRoomZ))));
             }
             return numPieces;
+        }
+    }
+
+    private static int locateOverworldFossil(CustomClientCommandSource source) throws CommandSyntaxException {
+        int dimension = source.getDimension();
+        if (dimension != Cubiomes.DIM_OVERWORLD()) {
+            throw CommandExceptions.INVALID_DIMENSION_EXCEPTION.create();
+        }
+        long seed = source.getSeed().getSecond().seed();
+        int version = source.getVersion();
+        if (version <= Cubiomes.MC_1_12_2()) {
+            throw CommandExceptions.OVERWORLD_FOSSIL_WRONG_VERSION_EXCEPTION.create();
+        }
+
+        ChunkPos centerChunk = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+        int[] types = {Cubiomes.Coal_Fossil(), Cubiomes.Diamond_Fossil()};
+
+        try (Arena arena = Arena.ofConfined()) {
+            MemorySegment tn = TerrainNoise.allocate(arena);
+            Cubiomes.setupTerrainNoise(tn, version, source.getGeneratorFlags());
+            Cubiomes.initTerrainNoise(tn, seed, Cubiomes.DIM_OVERWORLD());
+
+            MemorySegment ssconf = StructureSaltConfig.allocate(arena);
+            MemorySegment variant = FossilVariant.allocate(arena);
+            BlockPos pos = SpiralLoop.spiral(centerChunk.x(), centerChunk.z(), MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
+                checkCancelled();
+                int biome;
+                if (Cubiomes.MC_1_16_1() <= version && version <= Cubiomes.MC_1_17_1()) {
+                    biome = Cubiomes.getBiomeAt(TerrainNoise.g(tn), 4, (chunkX << 2) + 2, 2, (chunkZ << 2) + 2);
+                } else {
+                    biome = -1;
+                }
+
+                for (int type : types) {
+                    if (Cubiomes.getOverworldFossilSalt(type, version, biome, ssconf) == 0) {
+                        continue;
+                    }
+                    if (Cubiomes.isViableOverworldFossil(chunkX, chunkZ, type, tn, ssconf, variant) == 0) {
+                        continue;
+                    }
+
+                    MemorySegment pos3 = FossilVariant.pos(variant);
+                    return new BlockPos(Pos3.x(pos3), Pos3.y(pos3), Pos3.z(pos3));
+                }
+
+                return null;
+            });
+
+            if (pos == null) {
+                throw CommandExceptions.NO_OVERWORLD_FOSSIL_FOUND_EXCEPTION.create(MAX_CHUNK_RADIUS);
+            }
+
+            source.sendFeedback(Component.translatable("command.locate.overworldFossil.foundAt", ExtraComponentUtils.formatXYZ(pos.getX(), pos.getY(), pos.getZ())));
+            short numOreBlocks = FossilVariant.numOreBlocks(variant);
+            if (numOreBlocks != -1) {
+                source.sendFeedback(Component.translatable("command.locate.overworldFossil.numOreBlocks", accent(Short.toString(numOreBlocks))));
+                return numOreBlocks;
+            }
+            return Command.SINGLE_SUCCESS;
         }
     }
 
