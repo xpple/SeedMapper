@@ -15,7 +15,7 @@ base {
 }
 
 loom {
-    accessWidenerPath = file('src/main/resources/seedmapper.aw')
+    accessWidenerPath = file('src/main/resources/seedmapper.ct')
 }
 
 loom.runs.configureEach {

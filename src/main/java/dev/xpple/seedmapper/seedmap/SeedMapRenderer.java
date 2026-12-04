@@ -3,6 +3,7 @@ package dev.xpple.seedmapper.seedmap;
 import com.github.cubiomes.Cubiomes;
 import com.github.cubiomes.Pos;
 import com.github.cubiomes.StructureConfig;
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.xpple.seedmapper.SeedMapper;
 import dev.xpple.seedmapper.config.Configs;
 import dev.xpple.seedmapper.feature.StructureChecks;
@@ -22,12 +23,12 @@ import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
@@ -97,7 +98,7 @@ public class SeedMapRenderer {
     private static final Identifier DIRECTION_ARROW_TEXTURE = Identifier.fromNamespaceAndPath(SeedMapper.MOD_ID, "textures/gui/arrow.png");
 
     private static final Identifier SEED_MAP_LOADING_TEXTURE_IDENTIFIER = Identifier.fromNamespaceAndPath(SeedMapper.MOD_ID, "textures/gui/seed_map_loading.png");
-    private static final AbstractTexture SEED_MAP_LOADING_TEXTURE = Minecraft.getInstance().getTextureManager().getTexture(SEED_MAP_LOADING_TEXTURE_IDENTIFIER);
+    private static final TextureHandle SEED_MAP_LOADING_TEXTURE = Minecraft.getInstance().getTextureManager().getTexture(SEED_MAP_LOADING_TEXTURE_IDENTIFIER);
 
     private static final Minecraft minecraft = Minecraft.getInstance();
 
@@ -210,7 +211,7 @@ public class SeedMapRenderer {
         }
     }
 
-    public void renderFeatures(GuiGraphicsExtractor guiGraphicsExtractor, int mouseX, int mouseY, float partialTick) {
+    public void renderFeatures(GuiGraphicsExtractor guiGraphicsExtractor) {
         BiomeScale scale = getBiomeScale();
 
         if (!shouldRenderFeatures(scale)) {
@@ -392,25 +393,23 @@ public class SeedMapRenderer {
             maxY = this.verticalPadding.getAsInt() + this.seedMapHeight;
         } else v1 = 1;
 
-        //noinspection resource
-        guiGraphicsExtractor.innerBlit(RenderPipelines.GUI_TEXTURED, tile.texture().getTextureView(), tile.texture().getSampler(), minX, minY, maxX, maxY, u0, u1, v0, v1, CommonColors.WHITE);
+        guiGraphicsExtractor.innerBlit(GuiPipeline.TEXTURED, tile.texture().textureView(), tile.texture().sampler(), minX, minY, maxX, maxY, u0, u1, v0, v1, CommonColors.WHITE);
     }
 
     private Tile createBiomeTile(TilePos tilePos, int[] biomeData) {
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapData.getSeedIdentifierWithDimension();
-        Tile tile = new Tile(tilePos, seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension());
-        //noinspection resource
-        DynamicTexture texture = (DynamicTexture) tile.texture();
-        int width = texture.getPixels().getWidth();
-        int height = texture.getPixels().getHeight();
-        for (int relX = 0; relX < width; relX++) {
-            for (int relZ = 0; relZ < height; relZ++) {
-                int biome = biomeData[relX + relZ * width];
-                texture.getPixels().setPixel(relX, relZ, biomeColors[biome]);
+        try (NativeImage nativeImage = new NativeImage(TilePos.SIZE_PIXELS, TilePos.SIZE_PIXELS, true)) {
+            int width = nativeImage.getWidth();
+            int height = nativeImage.getHeight();
+            for (int relX = 0; relX < width; relX++) {
+                for (int relZ = 0; relZ < height; relZ++) {
+                    int biome = biomeData[relX + relZ * width];
+                    nativeImage.setPixel(relX, relZ, biomeColors[biome]);
+                }
             }
+            TextureResources textureResources = TextureResources.from2dImage(() -> "Biome tile %s %s (%d/%d)".formatted(tilePos.x(), tilePos.z(), seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension()), nativeImage);
+            return new Tile(tilePos, textureResources);
         }
-        texture.upload();
-        return tile;
     }
 
     private Tile createSlimeChunkTile(TilePos tilePos, BitSet slimeChunkData) {
@@ -420,19 +419,18 @@ public class SeedMapRenderer {
         int chunkSize = SectionPos.SECTION_SIZE / tilePos.biomeScale().val;
 
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapData.getSeedIdentifierWithDimension();
-        Tile tile = new Tile(tilePos, seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension());
-        //noinspection resource
-        DynamicTexture texture = (DynamicTexture) tile.texture();
-        for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
-            for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
-                boolean isSlimeChunk = slimeChunkData.get(relChunkX + relChunkZ * chunksPerTile);
-                if (isSlimeChunk) {
-                    texture.getPixels().fillRect(chunkSize * relChunkX, chunkSize * relChunkZ, chunkSize, chunkSize, CommonColors.GREEN);
+        try (NativeImage nativeImage = new NativeImage(TilePos.SIZE_PIXELS, TilePos.SIZE_PIXELS, true)) {
+            for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
+                for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
+                    boolean isSlimeChunk = slimeChunkData.get(relChunkX + relChunkZ * chunksPerTile);
+                    if (isSlimeChunk) {
+                        nativeImage.fillRect(chunkSize * relChunkX, chunkSize * relChunkZ, chunkSize, chunkSize, CommonColors.GREEN);
+                    }
                 }
             }
+            TextureResources textureResources = TextureResources.from2dImage(() -> "Slime chunk tile %s %s (%d/%d)".formatted(tilePos.x(), tilePos.z(), seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension()), nativeImage);
+            return new Tile(tilePos, textureResources);
         }
-        texture.upload();
-        return tile;
     }
 
     private @Nullable FeatureWidget addFeatureWidget(MapFeature feature, BlockPos pos) {
@@ -625,8 +623,8 @@ public class SeedMapRenderer {
     public static void drawIconStatic(GuiGraphicsExtractor guiGraphicsExtractor, Identifier identifier, int minX, int minY, int iconWidth, int iconHeight, int color) {
         // Skip intersection checks (GuiRenderState.hasIntersection) you would otherwise get when calling
         // GuiGraphics.blit as these checks incur a significant performance hit
-        AbstractTexture texture = minecraft.getTextureManager().getTexture(identifier);
-        BlitRenderState renderState = new BlitRenderState(RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()), new Matrix3x2f(guiGraphicsExtractor.pose()), minX, minY, minX + iconWidth, minY + iconHeight, 0, 1, 0, 1, color, guiGraphicsExtractor.scissorStack.peek());
+        TextureHandle texture = minecraft.getTextureManager().getTexture(identifier);
+        BlitRenderState renderState = new BlitRenderState(GuiPipeline.TEXTURED, TextureSetup.singleTexture(texture.textureView(), texture.sampler()), new Matrix3x2f(guiGraphicsExtractor.pose()), minX, minY, minX + iconWidth, minY + iconHeight, 0, 1, 0, 1, color, guiGraphicsExtractor.scissorStack.peek());
         guiGraphicsExtractor.guiRenderState.addBlitToCurrentLayer(renderState);
     }
 

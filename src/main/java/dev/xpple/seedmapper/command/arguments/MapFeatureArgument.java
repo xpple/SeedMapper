@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import dev.xpple.seedmapper.seedmap.MapFeature;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -41,7 +41,7 @@ public class MapFeatureArgument implements ArgumentType<MapFeature> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(MapFeature.BY_NAME.keySet(), builder);
+        return SuggestionContext.suggest(MapFeature.BY_NAME.keySet(), builder);
     }
 
     @Override

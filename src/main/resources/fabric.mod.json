@@ -25,7 +25,7 @@
   "mixins": [
     "mixins.seedmapper.json"
   ],
-  "accessWidener": "seedmapper.aw",
+  "accessWidener": "seedmapper.ct",
 
   "depends": {
     "java": ">=23",

@@ -22,11 +22,9 @@ public final class SeedDatabaseHelper {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private static final Map<String, Long> connectionToSeed = new HashMap<>();
-    private static final Map<Long, Long> hashedSeedToSeed = new HashMap<>();
 
-    public static @Nullable SeedIdentifier getSeed(String connection, long hashedSeed) {
+    public static @Nullable SeedIdentifier getSeed(String connection) {
         return Optional.ofNullable(connectionToSeed.get(connection))
-            .or(() -> Optional.ofNullable(hashedSeedToSeed.get(hashedSeed)))
             .map(SeedIdentifier::new)
             .orElse(null);
     }
@@ -49,8 +47,6 @@ public final class SeedDatabaseHelper {
                 String seedString = seedEntry[2];
                 long seed = Long.parseLong(seedString.substring(0, seedString.length() - 1));
                 connectionToSeed.put(connection, seed);
-                long hashedSeed = Long.parseLong(seedEntry[6]);
-                hashedSeedToSeed.put(hashedSeed, seed);
             } catch (RuntimeException _) {
             }
         });

@@ -14,7 +14,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -210,7 +210,7 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
                 int cursor = reader.getCursor();
                 suggestor = suggestions -> {
                     SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                    SharedSuggestionProvider.suggest(new String[]{"with", "without"}, builder);
+                    SuggestionContext.suggest(new String[]{"with", "without"}, builder);
                     suggestions.add(builder);
                 };
                 if (!reader.canRead()) {
@@ -250,7 +250,7 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
             int cursor = reader.getCursor();
             suggestor = suggestions -> {
                 SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                SharedSuggestionProvider.suggest(ITEMS.keySet(), builder);
+                SuggestionContext.suggest(ITEMS.keySet(), builder);
                 suggestions.add(builder);
             };
             String itemString = reader.readUnquotedString();
@@ -275,7 +275,7 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
             int cursor = reader.getCursor();
             suggestor = suggestions -> {
                 SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                SharedSuggestionProvider.suggest(ENCHANTMENTS.keySet(), builder);
+                SuggestionContext.suggest(ENCHANTMENTS.keySet(), builder);
                 suggestions.add(builder);
             };
             String enchantmentString = reader.readUnquotedString();

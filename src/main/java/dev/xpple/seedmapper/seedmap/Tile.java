@@ -1,19 +1,12 @@
 package dev.xpple.seedmapper.seedmap;
 
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
+import net.minecraft.client.renderer.texture.TextureResources;
 
-public record Tile(TilePos pos, AbstractTexture texture) {
-
-    public Tile(TilePos pos, long seed, int dimension) {
-        this(pos, initTexture(pos, seed, dimension));
-    }
-
-    private static DynamicTexture initTexture(TilePos pos, long seed, int dimension) {
-        return new DynamicTexture("Tile %s %s (%d/%d)".formatted(pos.x(), pos.z(), seed, dimension), TilePos.SIZE_PIXELS, TilePos.SIZE_PIXELS, true);
-    }
-
+public record Tile(TilePos pos, TextureHandle texture) {
     public void close() {
-        this.texture.close();
+        if (this.texture instanceof TextureResources textureResources) {
+            textureResources.close();
+        }
     }
 }

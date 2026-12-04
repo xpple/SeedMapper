@@ -9,7 +9,7 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
 import org.jspecify.annotations.Nullable;
@@ -82,7 +82,7 @@ public class SeedResolutionArgument implements ArgumentType<SeedResolutionArgume
                 int cursor = this.reader.getCursor();
                 this.suggestor = builder -> {
                     SuggestionsBuilder newBuilder = builder.createOffset(cursor);
-                    SharedSuggestionProvider.suggest(this.methods.stream().map(SeedResolution.Method::getSerializedName), newBuilder);
+                    SuggestionContext.suggest(this.methods.stream().map(SeedResolution.Method::getSerializedName), newBuilder);
                     builder.add(newBuilder);
                 };
                 if (!this.reader.canRead()) {

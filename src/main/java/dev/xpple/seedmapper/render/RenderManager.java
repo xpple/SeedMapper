@@ -5,8 +5,8 @@ import dev.xpple.seedmapper.config.Configs;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollection;
@@ -203,7 +203,7 @@ public final class RenderManager {
         levelExtractionContext.levelState().setData(LINES_SET_KEY, extractedLines);
     }
 
-    private static void renderLines(LevelRenderContext context) {
+    private static void renderLines(LevelSubmitContext context) {
         Set<Line> extractedLines = context.levelState().getData(LINES_SET_KEY);
         if (extractedLines == null) {
             return;
