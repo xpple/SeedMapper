@@ -650,5 +650,7 @@ public class SeedMapRenderer {
 
     public void close() {
         this.seedMapData.close();
+        this.biomeTileCache.values().forEach(Tile::close);
+        this.slimeChunkTileCache.values().forEach(Tile::close);
     }
 }
