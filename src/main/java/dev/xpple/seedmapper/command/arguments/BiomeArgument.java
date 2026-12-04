@@ -10,7 +10,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -130,6 +130,7 @@ public class BiomeArgument implements ArgumentType<Integer> {
         .put("pale_garden", Cubiomes.pale_garden())
         .put("sulfur_caves", Cubiomes.sulfur_caves())
         .put("dappled_forest", Cubiomes.dappled_forest())
+        .put("ice_caves", Cubiomes.ice_caves())
         .build();
     //</editor-fold>
 
@@ -155,7 +156,7 @@ public class BiomeArgument implements ArgumentType<Integer> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(BIOMES.keySet(), builder);
+        return SuggestionContext.suggest(BIOMES.keySet(), builder);
     }
 
     @Override

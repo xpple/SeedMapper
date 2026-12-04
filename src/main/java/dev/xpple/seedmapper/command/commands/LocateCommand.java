@@ -186,7 +186,7 @@ public class LocateCommand {
 
             // currently only used for end cities
             MemorySegment surfaceNoise = SurfaceNoise.allocate(arena);
-            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed());
+            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed(), version);
 
             // check if the structure will generate at a position
             StructureChecks.GenerationCheck generationCheck = StructureChecks.getGenerationCheck(structure);
@@ -407,7 +407,7 @@ public class LocateCommand {
 
             // currently only used for end cities
             MemorySegment surfaceNoise = SurfaceNoise.allocate(arena);
-            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed());
+            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed(), version);
 
             BlockPos center = BlockPos.containing(source.getPosition());
 

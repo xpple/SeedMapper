@@ -2,6 +2,7 @@ package dev.xpple.seedmapper.seedmap;
 
 import dev.xpple.seedmapper.SeedMapper;
 import dev.xpple.seedmapper.util.SeedIdentifierWithDimension;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,7 @@ public final class MinimapManager {
     private static @Nullable Minimap minimap;
 
     public static void registerHudElement() {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(SeedMapper.MOD_ID, "minimap"), MinimapManager::render);
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(SeedMapper.MOD_ID, "minimap"), MinimapHudElement.INSTANCE);
     }
 
     public static boolean isVisible() {
@@ -48,13 +49,25 @@ public final class MinimapManager {
         show(minimap.getSeedMapRenderer().getSeedMapData().getSeedIdentifierWithDimension().withDimension(dimension));
     }
 
-    private static void render(GuiGraphicsExtractor guiGraphicsExtractor, DeltaTracker deltaTracker) {
-        if (minimap == null) {
-            return;
+    private enum MinimapHudElement implements HudElement {
+        INSTANCE;
+
+        private float deltaTicks;
+
+        @Override
+        public void update(DeltaTracker deltaTracker) {
+            this.deltaTicks = deltaTracker.getGameTimeDeltaTicks();
         }
-        Minecraft minecraft = Minecraft.getInstance();
-        LocalPlayer player = minecraft.player;
-        minimap.update(player.position(), player.getRotationVector());
-        minimap.renderToHud(guiGraphicsExtractor, deltaTracker.getGameTimeDeltaTicks());
+
+        @Override
+        public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+            if (minimap == null) {
+                return;
+            }
+            Minecraft minecraft = Minecraft.getInstance();
+            LocalPlayer player = minecraft.player;
+            minimap.update(player.position(), player.getRotationVector());
+            minimap.renderToHud(guiGraphicsExtractor, this.deltaTicks);
+        }
     }
 }

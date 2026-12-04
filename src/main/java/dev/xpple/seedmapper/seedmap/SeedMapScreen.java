@@ -118,8 +118,8 @@ public class SeedMapScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor, int mouseX, int mouseY, float partialTick) {
-        super.extractRenderState(guiGraphicsExtractor, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        super.extractRenderState(guiGraphicsExtractor);
 
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapRenderer.getSeedMapData().getSeedIdentifierWithDimension();
         Component seedComponent = Component.translatable("seedMap.seed", accent(Long.toString(seedIdentifierWithDimension.seed())), Cubiomes.mc2str(seedIdentifierWithDimension.version()).getString(0), ExtraComponentUtils.formatGeneratorFlags(seedIdentifierWithDimension.generatorFlags()));
@@ -129,7 +129,7 @@ public class SeedMapScreen extends Screen {
         guiGraphicsExtractor.nextStratum();
         this.seedMapRenderer.renderSlimeChunks(guiGraphicsExtractor);
         guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.renderFeatures(guiGraphicsExtractor, mouseX, mouseY, partialTick);
+        this.seedMapRenderer.renderFeatures(guiGraphicsExtractor);
         guiGraphicsExtractor.nextStratum();
         this.seedMapRenderer.drawPlayerIndicator(guiGraphicsExtractor);
         guiGraphicsExtractor.nextStratum();
@@ -137,7 +137,7 @@ public class SeedMapScreen extends Screen {
             this.markerWidget.render(guiGraphicsExtractor, CommonColors.WHITE);
         }
         if (this.chestLootWidget != null) {
-            this.chestLootWidget.render(guiGraphicsExtractor, mouseX, mouseY, this.font);
+            this.chestLootWidget.render(guiGraphicsExtractor, guiGraphicsExtractor.mouseX(), guiGraphicsExtractor.mouseY(), this.font);
         }
 
         // draw hovered coordinates and biome
@@ -252,10 +252,10 @@ public class SeedMapScreen extends Screen {
     private boolean zoomMap(int direction) {
         // multiplicative zoom, this gives constant percentage changes
         float currentZoom = Mth.inverseLerp((float) Math.log(Configs.BlocksPerPixel), (float) Math.log(SeedMapRenderer.MIN_BLOCKS_PER_PIXEL), (float) Math.log(SeedMapRenderer.MAX_BLOCKS_PER_PIXEL));
-        currentZoom = Mth.clamp(currentZoom, 0.0F, 1.0F);
+        currentZoom = Math.clamp(currentZoom, 0.0F, 1.0F);
 
         float newZoom = currentZoom - direction / 64.0F;
-        newZoom = Mth.clamp(newZoom, 0.0F, 1.0F);
+        newZoom = Math.clamp(newZoom, 0.0F, 1.0F);
 
         Configs.BlocksPerPixel = (float) Math.exp(Mth.lerp(newZoom, Math.log(SeedMapRenderer.MIN_BLOCKS_PER_PIXEL), Math.log(SeedMapRenderer.MAX_BLOCKS_PER_PIXEL)));
 

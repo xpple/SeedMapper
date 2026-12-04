@@ -11,7 +11,7 @@ import dev.xpple.seedmapper.command.CustomClientCommandSource;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMaps;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.TimeUtil;
 import net.minecraft.util.Util;
@@ -90,7 +90,7 @@ public class DurationArgument implements ArgumentType<Duration> {
             int cursor = reader.getCursor();
             suggester = builder -> {
                 SuggestionsBuilder newBuilder = builder.createOffset(cursor);
-                SharedSuggestionProvider.suggest(UNITS.keySet(), newBuilder);
+                SuggestionContext.suggest(UNITS.keySet(), newBuilder);
                 builder.add(newBuilder);
             };
             String string = reader.readUnquotedString();

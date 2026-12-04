@@ -13,7 +13,7 @@ import com.mojang.datafixers.util.Pair;
 import dev.xpple.betterconfig.util.CheckedFunction;
 import dev.xpple.seedmapper.util.SeedIdentifier;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 import org.jspecify.annotations.Nullable;
 
@@ -93,7 +93,7 @@ public class SeedIdentifierArgument implements ArgumentType<SeedIdentifier> {
                 int cursor = this.reader.getCursor();
                 this.suggester = suggestions -> {
                     SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                    SharedSuggestionProvider.suggest(remainingArguments, builder);
+                    SuggestionContext.suggest(remainingArguments, builder);
                     suggestions.add(builder);
                 };
                 if (!this.reader.canRead()) {
@@ -125,7 +125,7 @@ public class SeedIdentifierArgument implements ArgumentType<SeedIdentifier> {
             int cursor = this.reader.getCursor();
             this.suggester = builder -> {
                 SuggestionsBuilder newBuilder = builder.createOffset(cursor);
-                SharedSuggestionProvider.suggest(VersionArgument.VERSIONS.keySet(), newBuilder);
+                SuggestionContext.suggest(VersionArgument.VERSIONS.keySet(), newBuilder);
                 builder.add(newBuilder);
             };
             int version = VersionArgument.version().parse(this.reader);
@@ -136,7 +136,7 @@ public class SeedIdentifierArgument implements ArgumentType<SeedIdentifier> {
             int cursor = this.reader.getCursor();
             this.suggester = builder -> {
                 SuggestionsBuilder newBuilder = builder.createOffset(cursor);
-                SharedSuggestionProvider.suggest(GeneratorFlagArgument.GENERATOR_FLAGS.keySet(), newBuilder);
+                SuggestionContext.suggest(GeneratorFlagArgument.GENERATOR_FLAGS.keySet(), newBuilder);
                 builder.add(newBuilder);
             };
             int generatorFlag = GeneratorFlagArgument.generatorFlag().parse(this.reader);
@@ -147,7 +147,7 @@ public class SeedIdentifierArgument implements ArgumentType<SeedIdentifier> {
             int cursor = this.reader.getCursor();
             this.suggester = builder -> {
                 SuggestionsBuilder newBuilder = builder.createOffset(cursor);
-                SharedSuggestionProvider.suggest(StructurePredicateArgument.STRUCTURES.keySet(), newBuilder);
+                SuggestionContext.suggest(StructurePredicateArgument.STRUCTURES.keySet(), newBuilder);
                 builder.add(newBuilder);
             };
             Pair<String, Integer> structureSalt = StructureSaltArgument.structureSalt().parse(reader);

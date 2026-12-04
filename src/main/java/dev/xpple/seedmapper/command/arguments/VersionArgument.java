@@ -10,7 +10,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -137,6 +137,7 @@ public class VersionArgument implements ArgumentType<Integer> {
         .put("26.1.2", Cubiomes.MC_26_1())
         .put("26.2", Cubiomes.MC_26_2())
         .put("26.3", Cubiomes.MC_26_3())
+        .put("26.4", Cubiomes.MC_26_4())
         .build();
     //</editor-fold>
 
@@ -163,7 +164,7 @@ public class VersionArgument implements ArgumentType<Integer> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(VERSIONS.keySet(), builder);
+        return SuggestionContext.suggest(VERSIONS.keySet(), builder);
     }
 
     @Override

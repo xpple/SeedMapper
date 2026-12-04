@@ -9,7 +9,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Pair;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
@@ -71,7 +71,7 @@ public class StructureSaltArgument implements ArgumentType<Pair<String, Integer>
             int cursor = this.reader.getCursor();
             this.suggester = builder -> {
                 SuggestionsBuilder newBuilder = builder.createOffset(cursor);
-                SharedSuggestionProvider.suggest(StructurePredicateArgument.STRUCTURES.keySet(), newBuilder);
+                SuggestionContext.suggest(StructurePredicateArgument.STRUCTURES.keySet(), newBuilder);
                 builder.add(newBuilder);
             };
             String structureString = this.reader.readUnquotedString();

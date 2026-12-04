@@ -123,7 +123,7 @@ public class HighlightCommand {
             Cubiomes.setupGenerator(generator, version, source.getGeneratorFlags());
             Cubiomes.applySeed(generator, dimension, seed.seed());
             MemorySegment surfaceNoise = SurfaceNoise.allocate(arena);
-            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed());
+            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed(), version);
 
             ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
 
@@ -224,7 +224,7 @@ public class HighlightCommand {
             Cubiomes.setupGenerator(generator, version, source.getGeneratorFlags());
             Cubiomes.applySeed(generator, dimension, seed.seed());
             MemorySegment surfaceNoise = SurfaceNoise.allocate(arena);
-            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed());
+            Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed(), version);
 
             ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
 
