@@ -1,12 +1,11 @@
 ## Changelog
-- Added support for locating [Overworld fossils](https://minecraft.wiki/w/Fossil) (`/sm:locate feature overworld_fossil`). Along with the coordinates of the fossil, the amount of ore blocks (either coal or diamond) is also displayed.
-- The extracted native library is now automatically deleted when Minecraft is closed, instead of relying on the operating system's own cleanup.
-- Fixed many bugs.
+- Updated to 26.4. This includes support for the new Ice Caves biome as well as changes to existing features.
 
 ## Mod compatibility
 |      | Mod JAR | Biomes | Structures | Loot | Ores | Slime chunks |
 |:----:|:-------:|:------:|:----------:|:----:|:----:|:------------:|
-| 26.3 |   ✔️    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
+| 26.4 |   ✔️    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
+| 26.3 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 26.2 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 26.1 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 1.21 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
