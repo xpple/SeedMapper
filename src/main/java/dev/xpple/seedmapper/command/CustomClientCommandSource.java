@@ -202,6 +202,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
                         yield null;
                     }
                     String key = clientPacketListener.getConnection().getRemoteAddress().toString();
+                    // TODO add back biome zoom seed with VFP
                     yield SeedDatabaseHelper.getSeed(key);
                 }
             };
