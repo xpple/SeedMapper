@@ -15,7 +15,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Pair;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import org.jspecify.annotations.Nullable;
 
 import java.lang.foreign.MemorySegment;
@@ -295,7 +295,7 @@ public class StructurePredicateArgument implements ArgumentType<StructurePredica
             int cursor = reader.getCursor();
             suggestor = suggestions -> {
                 SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                SharedSuggestionProvider.suggest(STRUCTURES.keySet(), builder);
+                SuggestionContext.suggest(STRUCTURES.keySet(), builder);
                 suggestions.add(builder);
             };
             String structureString = reader.readUnquotedString();
@@ -324,7 +324,7 @@ public class StructurePredicateArgument implements ArgumentType<StructurePredica
                 int cursor = reader.getCursor();
                 suggestor = suggestions -> {
                     SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                    SharedSuggestionProvider.suggest(piecesMap.keySet(), builder);
+                    SuggestionContext.suggest(piecesMap.keySet(), builder);
                     suggestions.add(builder);
                 };
                 if (!reader.canRead() || reader.canRead() && reader.peek() == ']') {
@@ -374,8 +374,8 @@ public class StructurePredicateArgument implements ArgumentType<StructurePredica
                 int cursor = reader.getCursor();
                 suggestor = suggestions -> {
                     SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                    SharedSuggestionProvider.suggest(GENERAL_VARIANTS.keySet(), builder);
-                    SharedSuggestionProvider.suggest(specificVariantKeys.keySet(), builder);
+                    SuggestionContext.suggest(GENERAL_VARIANTS.keySet(), builder);
+                    SuggestionContext.suggest(specificVariantKeys.keySet(), builder);
                     suggestions.add(builder);
                 };
                 if (!reader.canRead() || reader.canRead() && reader.peek() == '}') {
@@ -406,7 +406,7 @@ public class StructurePredicateArgument implements ArgumentType<StructurePredica
             int cursor = reader.getCursor();
             suggestor = suggestions -> {
                 SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                SharedSuggestionProvider.suggest(variantsMap.getFirst().keySet(), builder);
+                SuggestionContext.suggest(variantsMap.getFirst().keySet(), builder);
                 suggestions.add(builder);
             };
             String variantValueString = reader.readUnquotedString();

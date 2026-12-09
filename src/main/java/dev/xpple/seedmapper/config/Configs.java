@@ -20,9 +20,8 @@ import dev.xpple.seedmapper.util.SeedIdentifier;
 import dev.xpple.simplewaypoints.api.SimpleWaypointsAPI;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.material.MapColor;
 import org.jspecify.annotations.Nullable;
@@ -136,7 +135,7 @@ public class Configs {
     @Config(setter = @Config.Setter("setSeedMapBiomeY"), temporary = true)
     public static int SeedMapBiomeY = 64;
     public static void setSeedMapBiomeY(int seedMapBiomeY) {
-        SeedMapBiomeY = Mth.clamp(seedMapBiomeY & -SeedMapRenderer.BIOME_Y_GRANULARITY, SeedMapRenderer.MIN_BIOME_Y, SeedMapRenderer.MAX_BIOME_Y);
+        SeedMapBiomeY = Math.clamp(seedMapBiomeY & -SeedMapRenderer.BIOME_Y_GRANULARITY, SeedMapRenderer.MIN_BIOME_Y, SeedMapRenderer.MAX_BIOME_Y);
     }
 
     private static final int MAX_THREADS = Math.max(1, Runtime.getRuntime().availableProcessors() - 2);
@@ -214,7 +213,7 @@ public class Configs {
 
     @Config(condition = "hasBaritoneAvailable", onChange = "updateBaritoneGoals")
     public static boolean AutoMine = false;
-    private static boolean hasBaritoneAvailable(SharedSuggestionProvider source) {
+    private static boolean hasBaritoneAvailable(SuggestionContext source) {
         return MixinConfigPlugin.BARITONE_AVAILABLE;
     }
     private static void updateBaritoneGoals(boolean oldValue, boolean newValue) {

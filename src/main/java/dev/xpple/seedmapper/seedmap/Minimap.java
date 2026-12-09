@@ -72,7 +72,7 @@ public class Minimap {
         guiGraphicsExtractor.nextStratum();
         this.seedMapRenderer.renderSlimeChunks(guiGraphicsExtractor);
         guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.renderFeatures(guiGraphicsExtractor, Integer.MIN_VALUE, Integer.MIN_VALUE, partialTick);
+        this.seedMapRenderer.renderFeatures(guiGraphicsExtractor);
         guiGraphicsExtractor.nextStratum();
         if (!Configs.RotateMinimap) {
             this.seedMapRenderer.drawDirectionArrow(guiGraphicsExtractor, this.seedMapRenderer.centerX - 10, this.seedMapRenderer.centerY - 10, 0);

@@ -18,7 +18,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionContext;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionSet;
@@ -35,7 +35,7 @@ import java.util.Optional;
 
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
 
-public class CustomClientCommandSource extends ClientSuggestionProvider implements FabricClientCommandSource {
+public class CustomClientCommandSource extends ClientSuggestionContext implements FabricClientCommandSource {
 
     private final Minecraft client;
     private final Entity entity;
@@ -202,7 +202,8 @@ public class CustomClientCommandSource extends ClientSuggestionProvider implemen
                         yield null;
                     }
                     String key = clientPacketListener.getConnection().getRemoteAddress().toString();
-                    yield SeedDatabaseHelper.getSeed(key, getLevel(source).getBiomeManager().biomeZoomSeed);
+                    // TODO add back biome zoom seed with VFP
+                    yield SeedDatabaseHelper.getSeed(key);
                 }
             };
             if (seed != null) {

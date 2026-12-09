@@ -19,7 +19,7 @@ public class FeatureToggleWidget extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor guiGraphicsExtractor, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor guiGraphicsExtractor) {
         int color = CommonColors.WHITE;
         if (!Configs.ToggledFeatures.contains(this.feature)) {
             color = ARGB.color(255 >> 1, 255, 255, 255);
