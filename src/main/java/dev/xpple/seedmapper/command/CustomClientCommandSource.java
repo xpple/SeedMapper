@@ -5,6 +5,12 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
+import com.viaversion.viafabricplus.ViaFabricPlus;
+import com.viaversion.viaversion.api.connection.UserConnection;
+import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import com.viaversion.viaversion.protocols.v26_3to26_4.Protocol26_3To26_4;
+import com.viaversion.viaversion.protocols.v26_3to26_4.storage.ProtocolStorables26_4;
+import dev.xpple.seedmapper.MixinConfigPlugin;
 import dev.xpple.seedmapper.command.arguments.SeedResolutionArgument;
 import dev.xpple.seedmapper.command.arguments.VersionArgument;
 import dev.xpple.seedmapper.config.Configs;
@@ -32,6 +38,7 @@ import oshi.annotation.concurrent.ThreadSafe;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
 
@@ -202,8 +209,8 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
                         yield null;
                     }
                     String key = clientPacketListener.getConnection().getRemoteAddress().toString();
-                    // TODO add back biome zoom seed with VFP
-                    yield SeedDatabaseHelper.getSeed(key);
+                    OptionalLong biomeZoomSeed = getBiomeZoomSeed();
+                    yield SeedDatabaseHelper.getSeed(key, biomeZoomSeed.isPresent() ? biomeZoomSeed.getAsLong() : null);
                 }
             };
             if (seed != null) {
@@ -280,6 +287,20 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
             throw result.right().get();
         }
         return result.left().orElseThrow();
+    }
+
+    public static OptionalLong getBiomeZoomSeed() {
+        if (!MixinConfigPlugin.VIAFABRICPLUS_AVAILABLE) {
+            return OptionalLong.empty();
+        }
+        UserConnection userConnection = ViaFabricPlus.api().userConnection();
+        if (userConnection == null) {
+            return OptionalLong.empty();
+        }
+        if (ViaFabricPlus.api().targetVersion().newerThanOrEqualTo(ProtocolVersion.v26_4)) {
+            return OptionalLong.empty();
+        }
+        return OptionalLong.of(userConnection.<ProtocolStorables26_4>storables(Protocol26_3To26_4.class).biomeZoomSeed());
     }
 
     public static int inferDimension(DimensionType dimensionType) {

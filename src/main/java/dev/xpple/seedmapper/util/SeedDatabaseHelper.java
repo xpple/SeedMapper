@@ -1,5 +1,7 @@
 package dev.xpple.seedmapper.util;
 
+import com.google.common.hash.HashFunction;
+import com.google.common.hash.Hashing;
 import org.jspecify.annotations.Nullable;
 
 import java.net.URI;
@@ -22,9 +24,11 @@ public final class SeedDatabaseHelper {
     private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
     private static final Map<String, Long> connectionToSeed = new HashMap<>();
+    private static final Map<Long, Long> hashedSeedToSeed = new HashMap<>();
 
-    public static @Nullable SeedIdentifier getSeed(String connection) {
+    public static @Nullable SeedIdentifier getSeed(String connection, @Nullable Long biomeZoomSeed) {
         return Optional.ofNullable(connectionToSeed.get(connection))
+            .or(() -> Optional.ofNullable(biomeZoomSeed).map(hashedSeedToSeed::get))
             .map(SeedIdentifier::new)
             .orElse(null);
     }
@@ -40,6 +44,7 @@ public final class SeedDatabaseHelper {
     }
 
     private static void parseCsv(String csv) {
+        HashFunction sha256 = Hashing.sha256();
         Arrays.stream(csv.split("\n")).skip(1).forEach(row -> {
             try {
                 String[] seedEntry = row.split(",");
@@ -47,6 +52,7 @@ public final class SeedDatabaseHelper {
                 String seedString = seedEntry[2];
                 long seed = Long.parseLong(seedString.substring(0, seedString.length() - 1));
                 connectionToSeed.put(connection, seed);
+                hashedSeedToSeed.put(sha256.hashLong(seed).asLong(), seed);
             } catch (RuntimeException _) {
             }
         });

@@ -37,6 +37,10 @@ repositories {
         name = 'MeteorDevelopment'
         url = 'https://maven.meteordev.org/snapshots'
     }
+    maven {
+        name = 'ViaVersion'
+        url = 'https://repo.viaversion.com'
+    }
 }
 
 dependencies {
@@ -58,6 +62,7 @@ dependencies {
     }
 
     compileOnly "meteordevelopment:baritone:${project.baritone_version}"
+    compileOnly "com.viaversion:viafabricplus-api:${project.viafabricplus_version}"
 
     testImplementation "net.fabricmc:fabric-loader-junit:${project.fabric_loader_version}"
 }
