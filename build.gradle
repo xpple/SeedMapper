@@ -24,22 +24,55 @@ loom.runs.configureEach {
 }
 
 repositories {
+    maven {
+        name = 'GoogleMavenCentral'
+        url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
+    }
     mavenCentral()
-    maven {
-        name = 'xpple'
-        url = 'https://maven.xpple.dev/maven2'
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'xpple'
+                url = 'https://maven.xpple.dev/maven2'
+            }
+        }
+        filter {
+            includeGroup 'dev.xpple'
+        }
     }
-    maven {
-        name = 'DJtheRedstoner'
-        url = 'https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1'
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'DJtheRedstoner'
+                url = 'https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1'
+            }
+        }
+        filter {
+            includeGroup 'me.djtheredstoner'
+        }
     }
-    maven {
-        name = 'MeteorDevelopment'
-        url = 'https://maven.meteordev.org/snapshots'
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'MeteorDevelopment'
+                url = 'https://maven.meteordev.org/snapshots'
+            }
+        }
+        filter {
+            includeGroup 'meteordevelopment'
+        }
     }
-    maven {
-        name = 'ViaVersion'
-        url = 'https://repo.viaversion.com'
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'ViaVersion'
+                url = 'https://repo.viaversion.com'
+            }
+        }
+        filter {
+            includeGroup 'com.viaversion'
+            includeGroup 'net.raphimc'
+        }
     }
 }
 
