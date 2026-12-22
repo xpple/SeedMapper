@@ -300,6 +300,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
         if (ViaFabricPlus.api().targetVersion().newerThanOrEqualTo(ProtocolVersion.v26_4)) {
             return OptionalLong.empty();
         }
+        // there is a slight chance of desync here, this gets updated before `minecraft.level` is
         return OptionalLong.of(userConnection.<ProtocolStorables26_4>storables(Protocol26_3To26_4.class).biomeZoomSeed());
     }
 
