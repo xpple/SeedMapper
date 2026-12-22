@@ -1,5 +1,5 @@
 ## Changelog
-- Updated to 26.4. This includes support for the new Ice Caves biome as well as changes to existing features.
+- Updated to 26.4.1. Version 26.4 is still supported.
 
 ## Mod compatibility
 |      | Mod JAR | Biomes | Structures | Loot | Ores | Slime chunks |
