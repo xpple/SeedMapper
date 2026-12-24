@@ -1,14 +1,14 @@
 ## Changelog
-- Updated to 26.4.1. Version 26.4 is still supported.
+- Backported 2.40.1 to 1.21.11. This brings _a lot_ of functionality from later SeedMapper versions to 1.21.11 clients!
 
 ## Mod compatibility
 |      | Mod JAR | Biomes | Structures | Loot | Ores | Slime chunks |
 |:----:|:-------:|:------:|:----------:|:----:|:----:|:------------:|
-| 26.4 |   ✔️    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
+| 26.4 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 26.3 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 26.2 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 26.1 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
-| 1.21 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
+| 1.21 |   ✔️    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 1.20 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 1.19 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
 | 1.18 |   ❌    |   ✔️   |     ✔️     |  ✔️  |  ✔️  |      ✔️      |
