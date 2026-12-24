@@ -162,7 +162,7 @@ test {
 
 publishMods {
     def artifactFile = base.getLibsDirectory().file(jar.archiveFileName)
-    if (!artifactFile.isPresent()) {
+    if (!artifactFile.isPresent() || !artifactFile.get().asFile.isFile()) {
         logger.lifecycle("Artifact not present!")
         return
     }
