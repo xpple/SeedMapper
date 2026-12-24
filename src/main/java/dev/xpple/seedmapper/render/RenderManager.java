@@ -1,16 +1,15 @@
 package dev.xpple.seedmapper.render;
 
 import com.google.common.cache.CacheBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.xpple.seedmapper.config.Configs;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.SubmitNodeCollection;
-import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.ARGB;
@@ -183,28 +182,28 @@ public final class RenderManager {
     }
 
     public static void registerEvents() {
-        LevelExtractionEvents.END_EXTRACTION.register(RenderManager::extractLines);
-        LevelRenderEvents.BEFORE_GIZMOS.register(RenderManager::renderLines);
+        WorldRenderEvents.END_EXTRACTION.register(RenderManager::extractLines);
+        WorldRenderEvents.END_MAIN.register(RenderManager::renderLines);
     }
 
-    private static void extractLines(LevelExtractionContext levelExtractionContext) {
+    private static void extractLines(WorldExtractionContext worldExtractionContext) {
         Set<Line> extractedLines = new HashSet<>();
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return;
         }
         RenderManager.lines.forEach(line -> {
-            ChunkPos chunkPos = ChunkPos.containing(BlockPos.containing(line.start()));
-            if (level.getChunk(chunkPos.x(), chunkPos.z(), ChunkStatus.FULL, false) == null) {
+            ChunkPos chunkPos = new ChunkPos(BlockPos.containing(line.start()));
+            if (level.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false) == null) {
                 return;
             }
-            extractedLines.add(line.offset(levelExtractionContext.camera().position().scale(-1)));
+            extractedLines.add(line.offset(worldExtractionContext.camera().position().scale(-1)));
         });
-        levelExtractionContext.levelState().setData(LINES_SET_KEY, extractedLines);
+        worldExtractionContext.worldState().setData(LINES_SET_KEY, extractedLines);
     }
 
-    private static void renderLines(LevelSubmitContext context) {
-        Set<Line> extractedLines = context.levelState().getData(LINES_SET_KEY);
+    private static void renderLines(WorldRenderContext worldRenderContext) {
+        Set<Line> extractedLines = worldRenderContext.worldState().getData(LINES_SET_KEY);
         if (extractedLines == null) {
             return;
         }
@@ -217,20 +216,20 @@ public final class RenderManager {
             float green = ARGB.greenFloat(color);
             float blue = ARGB.blueFloat(color);
 
-            if (context.submitNodeCollector().order(0) instanceof SubmitNodeCollection collection) {
-                collection.afterTerrain.submit(new CustomFeatureRenderer.Submit(context.poseStack().last().copy(), NoDepthLayer.LINES_NO_DEPTH_LAYER, (pose, buffer) -> {
-                    buffer
-                        .addVertex(pose, (float) start.x, (float) start.y, (float) start.z)
-                        .setColor(red, green, blue, 1.0F)
-                        .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z)
-                        .setLineWidth(2);
-                    buffer
-                        .addVertex(pose, (float) end.x, (float) end.y, (float) end.z)
-                        .setColor(red, green, blue, 1.0F)
-                        .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z)
-                        .setLineWidth(2);
-                }));
-            }
+            worldRenderContext.matrices().pushPose();
+            PoseStack.Pose pose = worldRenderContext.matrices().last();
+            VertexConsumer buffer = worldRenderContext.consumers().getBuffer(NoDepthLayer.LINES_NO_DEPTH_LAYER);
+            buffer
+                .addVertex(pose, (float) start.x, (float) start.y, (float) start.z)
+                .setColor(red, green, blue, 1.0F)
+                .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z)
+                .setLineWidth(2);
+            buffer
+                .addVertex(pose, (float) end.x, (float) end.y, (float) end.z)
+                .setColor(red, green, blue, 1.0F)
+                .setNormal(pose, (float) normal.x, (float) normal.y, (float) normal.z)
+                .setLineWidth(2);
+            worldRenderContext.matrices().popPose();
         });
     }
 }

@@ -40,6 +40,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
@@ -63,7 +64,7 @@ import static dev.xpple.seedmapper.command.arguments.ItemAndEnchantmentsPredicat
 import static dev.xpple.seedmapper.command.arguments.StructurePredicateArgument.*;
 import static dev.xpple.seedmapper.thread.LocatorThreadHelper.*;
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.*;
 
 public class LocateCommand {
 
@@ -320,7 +321,7 @@ public class LocateCommand {
             throw CommandExceptions.OVERWORLD_FOSSIL_WRONG_VERSION_EXCEPTION.create();
         }
 
-        ChunkPos centerChunk = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+        ChunkPos centerChunk = new ChunkPos(BlockPos.containing(source.getPosition()));
         int[] types = {Cubiomes.Coal_Fossil(), Cubiomes.Diamond_Fossil()};
 
         try (Arena arena = Arena.ofConfined()) {
@@ -330,7 +331,7 @@ public class LocateCommand {
 
             MemorySegment ssconf = StructureSaltConfig.allocate(arena);
             MemorySegment variant = FossilVariant.allocate(arena);
-            BlockPos pos = SpiralLoop.spiral(centerChunk.x(), centerChunk.z(), MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
+            BlockPos pos = SpiralLoop.spiral(centerChunk.x, centerChunk.z, MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
                 checkCancelled();
                 int biome;
                 if (Cubiomes.MC_1_16_1() <= version && version <= Cubiomes.MC_1_17_1()) {
@@ -373,8 +374,8 @@ public class LocateCommand {
         if (source.getDimension() != Cubiomes.DIM_OVERWORLD()) {
             throw CommandExceptions.INVALID_DIMENSION_EXCEPTION.create();
         }
-        ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
-        ChunkPos pos = SpiralLoop.spiral(center.x(), center.z(), MAX_CHUNK_RADIUS, (x, z) -> {
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        ChunkPos pos = SpiralLoop.spiral(center.x, center.z, MAX_CHUNK_RADIUS, (x, z) -> {
             if (Cubiomes.isSlimeChunk(seed.seed(), x, z) == 0) {
                 return null;
             }
@@ -382,11 +383,11 @@ public class LocateCommand {
         });
         assert pos != null;
 
-        int blockPosX = (pos.x() << 4) + 9;
-        int blockPosZ = (pos.z() << 4) + 9;
+        int blockPosX = (pos.x << 4) + 9;
+        int blockPosZ = (pos.z << 4) + 9;
         source.sendFeedback(Component.translatable("command.locate.feature.slimeChunk.foundAt",
             ExtraComponentUtils.formatXZ(blockPosX, blockPosZ, Component.translatable("command.locate.feature.slimeChunk.copy")),
-            ExtraComponentUtils.formatXZ(pos.x(), pos.z(), Component.translatable("command.locate.feature.slimeChunk.copyChunk"))
+            ExtraComponentUtils.formatXZ(pos.x, pos.z, Component.translatable("command.locate.feature.slimeChunk.copyChunk"))
         ));
         return Command.SINGLE_SUCCESS;
     }
@@ -584,14 +585,14 @@ public class LocateCommand {
             if (Cubiomes.initOreVeinNoise(parameters, seed.seed(), version) == 0) {
                 throw CommandExceptions.ORE_VEIN_WRONG_VERSION_EXCEPTION.create();
             }
-            ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
-            BlockPos pos = SpiralLoop.spiral(center.x(), center.z(), MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
+            ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+            BlockPos pos = SpiralLoop.spiral(center.x, center.z, MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
                 LocatorThreadHelper.checkCancelled();
                 int minX = chunkX << 4;
                 int minZ = chunkZ << 4;
 
-                for (int x = 0; x < SectionPos.SECTION_SIZE; x++) {
-                    for (int z = 0; z < SectionPos.SECTION_SIZE; z++) {
+                for (int x = 0; x < LevelChunkSection.SECTION_WIDTH; x++) {
+                    for (int z = 0; z < LevelChunkSection.SECTION_WIDTH; z++) {
                         for (int y = -60; y <= 50; y++) {
                             int block = Cubiomes.getOreVeinBlockAt(minX + x, y, minZ + z, parameters);
                             if (block == -1) {
@@ -626,7 +627,7 @@ public class LocateCommand {
         if (version < Cubiomes.MC_1_13()) {
             throw CommandExceptions.CANYON_WRONG_VERSION_EXCEPTION.create();
         }
-        ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
         try (Arena arena = Arena.ofConfined()) {
             ToIntBiFunction<Integer, Integer> biomeFunction;
             int generatorFlags = source.getGeneratorFlags();
@@ -640,7 +641,7 @@ public class LocateCommand {
             }
             MemorySegment ccc = CanyonCarverConfig.allocate(arena);
             MemorySegment rnd = arena.allocate(Cubiomes.C_LONG_LONG);
-            ChunkPos pos = SpiralLoop.spiral(center.x(), center.z(), MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
+            ChunkPos pos = SpiralLoop.spiral(center.x, center.z, MAX_CHUNK_RADIUS, (chunkX, chunkZ) -> {
                 LocatorThreadHelper.checkCancelled();
                 for (int canyonCarver : CanyonCarverArgument.CANYON_CARVERS.values()) {
                     if (Cubiomes.getCanyonCarverConfig(canyonCarver, version, ccc) == 0) {
@@ -660,7 +661,7 @@ public class LocateCommand {
             if (pos == null) {
                 throw CommandExceptions.NO_CANYON_FOUND_EXCEPTION.create(MAX_CHUNK_RADIUS);
             }
-            source.sendFeedback(Component.translatable("command.locate.canyon.foundAt", ExtraComponentUtils.formatXZ(SectionPos.sectionToBlockCoord(pos.x()), SectionPos.sectionToBlockCoord(pos.z()), Component.translatable("command.locate.canyon.copy"))));
+            source.sendFeedback(Component.translatable("command.locate.canyon.foundAt", ExtraComponentUtils.formatXZ(SectionPos.sectionToBlockCoord(pos.x), SectionPos.sectionToBlockCoord(pos.z), Component.translatable("command.locate.canyon.copy"))));
             return Command.SINGLE_SUCCESS;
         }
     }

@@ -20,7 +20,7 @@ import dev.xpple.seedmapper.util.SeedIdentifier;
 import dev.xpple.simplewaypoints.api.SimpleWaypointsAPI;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.material.MapColor;
@@ -213,7 +213,7 @@ public class Configs {
 
     @Config(condition = "hasBaritoneAvailable", onChange = "updateBaritoneGoals")
     public static boolean AutoMine = false;
-    private static boolean hasBaritoneAvailable(SuggestionContext source) {
+    private static boolean hasBaritoneAvailable(SharedSuggestionProvider source) {
         return MixinConfigPlugin.BARITONE_AVAILABLE;
     }
     private static void updateBaritoneGoals(boolean oldValue, boolean newValue) {

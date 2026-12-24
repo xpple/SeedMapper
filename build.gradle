@@ -3,7 +3,7 @@ import dev.xpple.seedmapper.buildscript.GenerateBuildInfoTask
 import net.fabricmc.loom.task.prod.ClientProductionRunTask
 
 plugins {
-    id 'net.fabricmc.fabric-loom' version "${fabric_loom_version}"
+    id 'fabric-loom' version "${fabric_loom_version}"
     id 'me.modmuss50.mod-publish-plugin' version "${mod_publish_plugin_version}"
 }
 
@@ -65,37 +65,41 @@ repositories {
     exclusiveContent {
         forRepository {
             maven {
-                name = 'ViaVersion'
-                url = 'https://repo.viaversion.com'
+                name = 'ParchmentMC'
+                url = 'https://maven.parchmentmc.org'
             }
         }
         filter {
-            includeGroup 'com.viaversion'
-            includeGroup 'net.raphimc'
+            includeGroup 'org.parchmentmc.data'
         }
     }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
+    mappings loom.layered {
+        officialMojangMappings {
+            nameSyntheticMembers = true
+        }
+        parchment "org.parchmentmc.data:${project.parchment_mappings}"
+    }
+    modImplementation "net.fabricmc:fabric-loader:${project.fabric_loader_version}"
 
-    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
     productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    include implementation("dev.xpple:clientarguments:${project.clientarguments_version}")
-    include implementation("dev.xpple:betterconfig-fabric:${project.betterconfig_version}")
-    include implementation("dev.xpple:simplewaypoints:${project.simplewaypoints_version}")
+    include modImplementation("dev.xpple:clientarguments:${project.clientarguments_version}")
+    include modImplementation("dev.xpple:betterconfig-fabric:${project.betterconfig_version}")
+    include modImplementation("dev.xpple:simplewaypoints:${project.simplewaypoints_version}")
 
-    runtimeOnly("me.djtheredstoner:DevAuth-fabric:${project.devauth_version}") {
+    modRuntimeOnly("me.djtheredstoner:DevAuth-fabric:${project.devauth_version}") {
         exclude group: 'net.fabricmc', module: 'fabric-loader'
     }
     productionRuntimeMods("me.djtheredstoner:DevAuth-fabric:${project.devauth_version}") {
         exclude group: 'net.fabricmc', module: 'fabric-loader'
     }
 
-    compileOnly "meteordevelopment:baritone:${project.baritone_version}"
-    compileOnly "com.viaversion:viafabricplus-api:${project.viafabricplus_version}"
+    modCompileOnly "meteordevelopment:baritone:${project.baritone_version}"
 
     testImplementation "net.fabricmc:fabric-loader-junit:${project.fabric_loader_version}"
 }
@@ -121,7 +125,7 @@ tasks.register("prodClient", ClientProductionRunTask) {
     jvmArgs.add("-Ddevauth.enabled=true")
 
     javaLauncher = javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(23)
     }
 }
 
@@ -148,12 +152,12 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    it.options.release = 25
+    it.options.release = 23
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.VERSION_23
+    targetCompatibility = JavaVersion.VERSION_23
 }
 
 test {
@@ -161,7 +165,7 @@ test {
 }
 
 publishMods {
-    def artifactFile = base.getLibsDirectory().file(jar.archiveFileName)
+    def artifactFile = base.getLibsDirectory().file(remapJar.archiveFileName)
     if (!artifactFile.isPresent() || !artifactFile.get().asFile.isFile()) {
         logger.lifecycle("Artifact not present!")
         return

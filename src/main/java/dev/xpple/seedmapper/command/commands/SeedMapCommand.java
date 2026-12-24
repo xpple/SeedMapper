@@ -12,7 +12,7 @@ import net.minecraft.core.BlockPos;
 
 import java.util.Map;
 
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.*;
 
 public class SeedMapCommand {
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -27,7 +27,7 @@ public class SeedMapCommand {
         int generatorFlags = source.getGeneratorFlags();
         Map<String, Integer> customStructureSalts = seed.customStructureSalts();
         SeedIdentifierWithDimension identifier = new SeedIdentifierWithDimension(seed.seed(), version, generatorFlags, customStructureSalts, dimension);
-        source.getClient().schedule(() -> source.getClient().gui.setScreen(new SeedMapScreen(identifier, BlockPos.containing(source.getPosition()), source.getRotation())));
+        source.getClient().schedule(() -> source.getClient().setScreen(new SeedMapScreen(identifier, BlockPos.containing(source.getPosition()), source.getRotation())));
         return Command.SINGLE_SUCCESS;
     }
 }

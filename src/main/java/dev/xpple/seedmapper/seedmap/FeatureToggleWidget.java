@@ -1,7 +1,7 @@
 package dev.xpple.seedmapper.seedmap;
 
 import dev.xpple.seedmapper.config.Configs;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
@@ -19,13 +19,13 @@ public class FeatureToggleWidget extends Button {
     }
 
     @Override
-    protected void extractContents(GuiGraphicsExtractor guiGraphicsExtractor) {
+    protected void renderContents(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         int color = CommonColors.WHITE;
         if (!Configs.ToggledFeatures.contains(this.feature)) {
             color = ARGB.color(255 >> 1, 255, 255, 255);
         }
         MapFeature.Texture texture = this.feature.getDefaultTexture();
-        SeedMapRenderer.drawIconStatic(guiGraphicsExtractor, texture.identifier(), this.getX(), this.getY(), texture.width(), texture.height(), color);
+        SeedMapRenderer.drawIconStatic(guiGraphics, texture.identifier(), this.getX(), this.getY(), texture.width(), texture.height(), color);
     }
 
     private static void onButtonPress(Button button) {

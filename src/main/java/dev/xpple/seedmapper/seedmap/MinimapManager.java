@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
@@ -52,22 +52,15 @@ public final class MinimapManager {
     private enum MinimapHudElement implements HudElement {
         INSTANCE;
 
-        private float deltaTicks;
-
         @Override
-        public void update(DeltaTracker deltaTracker) {
-            this.deltaTicks = deltaTracker.getGameTimeDeltaTicks();
-        }
-
-        @Override
-        public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
+        public void render(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
             if (minimap == null) {
                 return;
             }
             Minecraft minecraft = Minecraft.getInstance();
             LocalPlayer player = minecraft.player;
             minimap.update(player.position(), player.getRotationVector());
-            minimap.renderToHud(guiGraphicsExtractor, this.deltaTicks);
+            minimap.renderToHud(guiGraphics, deltaTracker.getGameTimeDeltaTicks());
         }
     }
 }

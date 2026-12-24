@@ -89,7 +89,7 @@ public class ClientPacketListenerMixin {
     }
 
     @Inject(method = "handleAddEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;recreateFromPacket(Lnet/minecraft/network/protocol/game/ClientboundAddEntityPacket;)V", shift = At.Shift.AFTER))
-    private void onHandleAddEntity(ClientboundAddEntityPacket packet, CallbackInfo ci, @Local(name = "entity") Entity entity) {
+    private void onHandleAddEntity(ClientboundAddEntityPacket packet, CallbackInfo ci, @Local Entity entity) {
         if (VaultCommand.predictor == null) {
             return;
         }
@@ -105,7 +105,7 @@ public class ClientPacketListenerMixin {
     }
 
     @Inject(method = "handleSetEntityData", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/syncher/SynchedEntityData;assignValues(Ljava/util/List;)V", shift = At.Shift.AFTER))
-    private void onHandleSetEntityData(ClientboundSetEntityDataPacket packet, CallbackInfo ci, @Local(name = "entity") Entity entity) {
+    private void onHandleSetEntityData(ClientboundSetEntityDataPacket packet, CallbackInfo ci, @Local Entity entity) {
         if (VaultCommand.predictor == null) {
             return;
         }

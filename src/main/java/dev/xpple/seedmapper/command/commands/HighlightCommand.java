@@ -27,11 +27,11 @@ import dev.xpple.seedmapper.util.SpiralLoop;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -58,7 +58,7 @@ import static dev.xpple.seedmapper.command.arguments.CaveCarverArgument.*;
 import static dev.xpple.seedmapper.command.arguments.OreArgument.*;
 import static dev.xpple.seedmapper.thread.LocatorThreadHelper.*;
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.*;
 
 public class HighlightCommand {
 
@@ -125,11 +125,11 @@ public class HighlightCommand {
             MemorySegment surfaceNoise = SurfaceNoise.allocate(arena);
             Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed(), version);
 
-            ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+            ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
 
             int[] count = {0};
-            SpiralLoop.spiral(center.x(), center.z(), chunkRange, (chunkX, chunkZ) -> {
-                LevelChunk chunk = source.getLevel().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+            SpiralLoop.spiral(center.x, center.z, chunkRange, (chunkX, chunkZ) -> {
+                LevelChunk chunk = source.getWorld().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
                 boolean doAirCheck = Configs.OreAirCheck && chunk != null;
                 Map<BlockPos, Integer> generatedOres = new HashMap<>();
                 List<Integer> biomes;
@@ -226,10 +226,10 @@ public class HighlightCommand {
             MemorySegment surfaceNoise = SurfaceNoise.allocate(arena);
             Cubiomes.initSurfaceNoise(surfaceNoise, dimension, seed.seed(), version);
 
-            ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+            ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
 
             int[] count = {0};
-            SpiralLoop.spiral(center.x(), center.z(), chunkRange, (chunkX, chunkZ) -> {
+            SpiralLoop.spiral(center.x, center.z, chunkRange, (chunkX, chunkZ) -> {
                 LocatorThreadHelper.checkCancelled();
                 List<Integer> biomes;
                 if (version <= Cubiomes.MC_1_17()) {
@@ -288,17 +288,17 @@ public class HighlightCommand {
                 throw CommandExceptions.ORE_VEIN_WRONG_VERSION_EXCEPTION.create();
             }
 
-            ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
+            ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
             Map<BlockPos, Integer> blocks = new HashMap<>();
-            SpiralLoop.spiral(center.x(), center.z(), chunkRange, (chunkX, chunkZ) -> {
+            SpiralLoop.spiral(center.x, center.z, chunkRange, (chunkX, chunkZ) -> {
                 LocatorThreadHelper.checkCancelled();
-                LevelChunk chunk = source.getLevel().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
+                LevelChunk chunk = source.getWorld().getChunkSource().getChunk(chunkX, chunkZ, ChunkStatus.FULL, false);
                 boolean doAirCheck = Configs.OreAirCheck && chunk != null;
                 int minX = chunkX << 4;
                 int minZ = chunkZ << 4;
 
-                for (int x = 0; x < SectionPos.SECTION_SIZE; x++) {
-                    for (int z = 0; z < SectionPos.SECTION_SIZE; z++) {
+                for (int x = 0; x < LevelChunkSection.SECTION_WIDTH; x++) {
+                    for (int z = 0; z < LevelChunkSection.SECTION_WIDTH; z++) {
                         for (int y = -60; y <= 50; y++) {
                             int block = Cubiomes.getOreVeinBlockAt(minX + x, y, minZ + z, parameters);
                             if (block == -1) {
@@ -355,9 +355,9 @@ public class HighlightCommand {
         int version = source.getVersion();
         int generatorFlags = source.getGeneratorFlags();
 
-        ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
-        int minChunkX = center.x() - chunkRange;
-        int minChunkZ = center.z() - chunkRange;
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        int minChunkX = center.x - chunkRange;
+        int minChunkZ = center.z - chunkRange;
         int chunkW = chunkRange * 2 + 1;
         int chunkH = chunkRange * 2 + 1;
         int blockW = chunkW << 4;
@@ -421,9 +421,9 @@ public class HighlightCommand {
         int version = source.getVersion();
         int generatorFlags = source.getGeneratorFlags();
 
-        ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
-        int minChunkX = center.x() - chunkRange;
-        int minChunkZ = center.z() - chunkRange;
+        ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+        int minChunkX = center.x - chunkRange;
+        int minChunkZ = center.z - chunkRange;
         int chunkW = chunkRange * 2 + 1;
         int chunkH = chunkRange * 2 + 1;
         int blockW = chunkW << 4;
@@ -544,8 +544,8 @@ public class HighlightCommand {
         MemorySegment pos3List = Pos3List.allocate(arena);
         Cubiomes.createPos3List(pos3List, 1024);
         try {
-            ChunkPos center = ChunkPos.containing(BlockPos.containing(source.getPosition()));
-            SpiralLoop.spiral(center.x(), center.z(), chunkRange, (chunkX, chunkZ) -> {
+            ChunkPos center = new ChunkPos(BlockPos.containing(source.getPosition()));
+            SpiralLoop.spiral(center.x, center.z, chunkRange, (chunkX, chunkZ) -> {
                 LocatorThreadHelper.checkCancelled();
                 if (version <= Cubiomes.MC_1_17_1()) {
                     assert range != null;
@@ -580,15 +580,15 @@ public class HighlightCommand {
         long seed = source.getSeed().getSecond().seed();
 
         Vec3 sourcePosition = source.getPosition();
-        ChunkPos centerChunk = ChunkPos.containing(BlockPos.containing(sourcePosition));
+        ChunkPos centerChunk = new ChunkPos(BlockPos.containing(sourcePosition));
 
         List<AABB> slimeChunks = new ArrayList<>();
-        SpiralLoop.spiral(centerChunk.x(), centerChunk.z(), chunkRange, (chunkX, chunkZ) -> {
+        SpiralLoop.spiral(centerChunk.x, centerChunk.z, chunkRange, (chunkX, chunkZ) -> {
             boolean slimeChunk = Cubiomes.isSlimeChunk(seed, chunkX, chunkZ) != 0;
             if (slimeChunk) {
                 ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
                 Vec3 begin = new Vec3(chunkPos.getMinBlockX(), sourcePosition.y, chunkPos.getMinBlockZ());
-                slimeChunks.add(new AABB(begin, begin.add(SectionPos.SECTION_SIZE, 0, SectionPos.SECTION_SIZE)));
+                slimeChunks.add(new AABB(begin, begin.add(LevelChunkSection.SECTION_WIDTH, 0, LevelChunkSection.SECTION_WIDTH)));
             }
             return null;
         });

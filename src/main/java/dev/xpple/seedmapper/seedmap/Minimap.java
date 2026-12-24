@@ -4,7 +4,7 @@ import dev.xpple.seedmapper.config.Configs;
 import dev.xpple.seedmapper.util.QuartPos2f;
 import dev.xpple.seedmapper.util.SeedIdentifierWithDimension;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.CommonColors;
 import net.minecraft.util.Mth;
@@ -51,16 +51,16 @@ public class Minimap {
         this.lastHeight = renderHeight;
     }
 
-    public void renderToHud(GuiGraphicsExtractor guiGraphicsExtractor, float partialTick) {
+    public void renderToHud(GuiGraphics guiGraphics, float partialTick) {
         boolean rotateMinimap = Configs.RotateMinimap;
         int contentWidth = Configs.MinimapWidth;
         int contentHeight = Configs.MinimapHeight;
 
         this.initForOverlay(contentWidth, contentHeight);
 
-        guiGraphicsExtractor.enableScissor(this.horizontalPadding(), this.verticalPadding(), this.horizontalPadding() + contentWidth, this.verticalPadding() + contentHeight);
+        guiGraphics.enableScissor(this.horizontalPadding(), this.verticalPadding(), this.horizontalPadding() + contentWidth, this.verticalPadding() + contentHeight);
 
-        var pose = guiGraphicsExtractor.pose();
+        var pose = guiGraphics.pose();
         pose.pushMatrix();
         if (rotateMinimap) {
             pose.translate(-this.seedMapRenderer.centerX + (float) (this.horizontalPadding() + contentWidth / 2), -this.seedMapRenderer.centerY + (float) (this.verticalPadding() + contentHeight / 2));
@@ -68,29 +68,29 @@ public class Minimap {
             pose.rotate((float) (-Math.toRadians(this.seedMapRenderer.getPlayerRotation().y) + Math.PI));
             pose.translate(-this.seedMapRenderer.centerX, -this.seedMapRenderer.centerY);
         }
-        this.seedMapRenderer.renderBiomes(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.renderSlimeChunks(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.renderFeatures(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
+        this.seedMapRenderer.renderBiomes(guiGraphics);
+        guiGraphics.nextStratum();
+        this.seedMapRenderer.renderSlimeChunks(guiGraphics);
+        guiGraphics.nextStratum();
+        this.seedMapRenderer.renderFeatures(guiGraphics);
+        guiGraphics.nextStratum();
         if (!Configs.RotateMinimap) {
-            this.seedMapRenderer.drawDirectionArrow(guiGraphicsExtractor, this.seedMapRenderer.centerX - 10, this.seedMapRenderer.centerY - 10, 0);
+            this.seedMapRenderer.drawDirectionArrow(guiGraphics, this.seedMapRenderer.centerX - 10, this.seedMapRenderer.centerY - 10, 0);
         }
         pose.popMatrix();
-        guiGraphicsExtractor.nextStratum();
+        guiGraphics.nextStratum();
         if (Configs.RotateMinimap) {
-            this.drawCenterCross(guiGraphicsExtractor, this.horizontalPadding() + contentWidth / 2, this.verticalPadding() + contentHeight / 2);
+            this.drawCenterCross(guiGraphics, this.horizontalPadding() + contentWidth / 2, this.verticalPadding() + contentHeight / 2);
         }
 
-        guiGraphicsExtractor.disableScissor();
+        guiGraphics.disableScissor();
     }
 
-    private void drawCenterCross(GuiGraphicsExtractor guiGraphicsExtractor, int centerX, int centerY) {
+    private void drawCenterCross(GuiGraphics guiGraphics, int centerX, int centerY) {
         int crossHalf = 3;
         int color = CommonColors.WHITE;
-        guiGraphicsExtractor.fill(centerX - crossHalf, centerY, centerX + crossHalf + 1, centerY + 1, color);
-        guiGraphicsExtractor.fill(centerX, centerY - crossHalf, centerX + 1, centerY + crossHalf + 1, color);
+        guiGraphics.fill(centerX - crossHalf, centerY, centerX + crossHalf + 1, centerY + 1, color);
+        guiGraphics.fill(centerX, centerY - crossHalf, centerX + 1, centerY + crossHalf + 1, color);
     }
 
     public void update(Vec3 pos, Vec2 playerRotation) {

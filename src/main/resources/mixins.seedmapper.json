@@ -1,21 +1,17 @@
 {
   "required": true,
   "package": "dev.xpple.seedmapper.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_23",
   "plugin": "dev.xpple.seedmapper.MixinConfigPlugin",
   "client": [
     "ChatScreenMixin",
     "ClientPacketListenerMixin",
     "ContainerEntityMixin",
+    "DebugEntryBiomeMixin",
     "RandomizableContainerMixin",
-    "SDLEventHandlerMixin",
     "baritone.CustomGoalProcessMixin",
     "baritone.PathingBehaviorMixin",
-    "noisebiomes.BlockPacketRewriter26_4Mixin",
-    "noisebiomes.ClientPacketListenerMixin",
-    "noisebiomes.DebugEntryBiomeMixin",
-    "noisebiomes.LevelChunkMixin",
-    "simplewaypoints.SerializationHelperInvoker"
+    "betterconfig.ConfigCommandClientMixin"
   ],
   "injectors": {
     "defaultRequire": 1

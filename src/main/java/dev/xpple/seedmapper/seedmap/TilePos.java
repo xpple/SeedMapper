@@ -25,7 +25,7 @@ public record TilePos(int x, int z, BiomeScale biomeScale) {
     }
 
     public static TilePos fromChunkPos(ChunkPos chunkPos, BiomeScale biomeScale) {
-        return new TilePos(Math.floorDiv(SectionPos.sectionToBlockCoord(chunkPos.x()), SIZE_PIXELS * biomeScale.val), Math.floorDiv(SectionPos.sectionToBlockCoord(chunkPos.z()), SIZE_PIXELS * biomeScale.val), biomeScale);
+        return new TilePos(Math.floorDiv(SectionPos.sectionToBlockCoord(chunkPos.x), SIZE_PIXELS * biomeScale.val), Math.floorDiv(SectionPos.sectionToBlockCoord(chunkPos.z), SIZE_PIXELS * biomeScale.val), biomeScale);
     }
 
     public ChunkPos toChunkPos() {

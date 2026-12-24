@@ -14,7 +14,7 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.xpple.seedmapper.command.CommandExceptions;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -28,7 +28,6 @@ import java.lang.foreign.MemorySegment;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -50,12 +49,12 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
         }, item -> item));
 
     public static final Map<Integer, Item> ITEM_ID_TO_MC = IntStream.range(0, Cubiomes.NUM_ITEMS()).boxed()
-        .collect(Collectors.toUnmodifiableMap(item -> item, item -> {
+        .<Map.Entry<Integer, Item>>mapMulti((item, consumer) -> {
             String name = Cubiomes.global_id2item_name(item, Cubiomes.MC_NEWEST()).getString(0);
             Identifier identifier = Identifier.parse(name);
             Optional<Item> optionalItem = BuiltInRegistries.ITEM.getOptional(identifier);
-            return optionalItem.orElseThrow(() -> new NoSuchElementException("Unknown identifier " + identifier));
-        }));
+            optionalItem.ifPresent(value -> consumer.accept(Map.entry(item, value)));
+        }).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
 
     //<editor-fold defaultstate="collapsed" desc="private static final Map<String, Integer> ENCHANTMENTS;">
     private static final Map<String, Integer> ENCHANTMENTS = ImmutableMap.<String, Integer>builder()
@@ -210,7 +209,7 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
                 int cursor = reader.getCursor();
                 suggestor = suggestions -> {
                     SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                    SuggestionContext.suggest(new String[]{"with", "without"}, builder);
+                    SharedSuggestionProvider.suggest(new String[]{"with", "without"}, builder);
                     suggestions.add(builder);
                 };
                 if (!reader.canRead()) {
@@ -250,7 +249,7 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
             int cursor = reader.getCursor();
             suggestor = suggestions -> {
                 SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                SuggestionContext.suggest(ITEMS.keySet(), builder);
+                SharedSuggestionProvider.suggest(ITEMS.keySet(), builder);
                 suggestions.add(builder);
             };
             String itemString = reader.readUnquotedString();
@@ -275,7 +274,7 @@ public class ItemAndEnchantmentsPredicateArgument implements ArgumentType<ItemAn
             int cursor = reader.getCursor();
             suggestor = suggestions -> {
                 SuggestionsBuilder builder = suggestions.createOffset(cursor);
-                SuggestionContext.suggest(ENCHANTMENTS.keySet(), builder);
+                SharedSuggestionProvider.suggest(ENCHANTMENTS.keySet(), builder);
                 suggestions.add(builder);
             };
             String enchantmentString = reader.readUnquotedString();

@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - master
+      - 1.21.11
   pull_request:
     branches:
       - master
+      - 1.21.11
   create: # for Git tag creations
 
 jobs:

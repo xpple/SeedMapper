@@ -8,6 +8,7 @@ import com.github.cubiomes.Piece;
 import com.github.cubiomes.Pos;
 import com.github.cubiomes.StructureSaltConfig;
 import com.github.cubiomes.StructureVariant;
+import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.xpple.seedmapper.command.CustomClientCommandSource;
@@ -21,7 +22,7 @@ import dev.xpple.seedmapper.util.QuartPos2f;
 import dev.xpple.seedmapper.util.SeedIdentifierWithDimension;
 import dev.xpple.simplewaypoints.api.SimpleWaypointsAPI;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -49,7 +50,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.stream.Gatherers;
 
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
 
@@ -118,26 +118,26 @@ public class SeedMapScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphicsExtractor) {
-        super.extractRenderState(guiGraphicsExtractor);
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapRenderer.getSeedMapData().getSeedIdentifierWithDimension();
         Component seedComponent = Component.translatable("seedMap.seed", accent(Long.toString(seedIdentifierWithDimension.seed())), Cubiomes.mc2str(seedIdentifierWithDimension.version()).getString(0), ExtraComponentUtils.formatGeneratorFlags(seedIdentifierWithDimension.generatorFlags()));
-        guiGraphicsExtractor.text(this.font, seedComponent, this.horizontalPadding(), this.verticalPadding() - this.font.lineHeight - 1, CommonColors.WHITE);
+        guiGraphics.drawString(this.font, seedComponent, this.horizontalPadding(), this.verticalPadding() - this.font.lineHeight - 1, CommonColors.WHITE);
 
-        this.seedMapRenderer.renderBiomes(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.renderSlimeChunks(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.renderFeatures(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
-        this.seedMapRenderer.drawPlayerIndicator(guiGraphicsExtractor);
-        guiGraphicsExtractor.nextStratum();
+        this.seedMapRenderer.renderBiomes(guiGraphics);
+        guiGraphics.nextStratum();
+        this.seedMapRenderer.renderSlimeChunks(guiGraphics);
+        guiGraphics.nextStratum();
+        this.seedMapRenderer.renderFeatures(guiGraphics);
+        guiGraphics.nextStratum();
+        this.seedMapRenderer.drawPlayerIndicator(guiGraphics);
+        guiGraphics.nextStratum();
         if (this.markerWidget != null && this.markerWidget.withinBounds()) {
-            this.markerWidget.render(guiGraphicsExtractor, CommonColors.WHITE);
+            this.markerWidget.render(guiGraphics, CommonColors.WHITE);
         }
         if (this.chestLootWidget != null) {
-            this.chestLootWidget.render(guiGraphicsExtractor, guiGraphicsExtractor.mouseX(), guiGraphicsExtractor.mouseY(), this.font);
+            this.chestLootWidget.render(guiGraphics, mouseX, mouseY, this.font);
         }
 
         // draw hovered coordinates and biome
@@ -149,14 +149,14 @@ public class SeedMapScreen extends Screen {
         if (this.displayCoordinatesCopiedTicks > 0) {
             coordinates = Component.translatable("seedMap.coordinatesCopied", coordinates);
         }
-        guiGraphicsExtractor.text(this.font, coordinates, this.horizontalPadding(), this.verticalPadding() + this.seedMapRenderer.seedMapHeight + 1, CommonColors.WHITE);
+        guiGraphics.drawString(this.font, coordinates, this.horizontalPadding(), this.verticalPadding() + this.seedMapRenderer.seedMapHeight + 1, CommonColors.WHITE);
     }
 
     private void createFeatureToggles() {
         // TODO: only calculate on resize?
         int rows = Math.ceilDiv(this.featureIconsCombinedWidth, this.seedMapRenderer.seedMapWidth);
         int togglesPerRow = Math.ceilDiv(this.seedMapRenderer.getSeedMapData().getAvailableFeatures().size(), rows);
-        List<List<MapFeature>> toggleRows = this.seedMapRenderer.getSeedMapData().getAvailableFeatures().stream().gather(Gatherers.windowFixed(togglesPerRow)).toList();
+        List<List<MapFeature>> toggleRows = Lists.partition(this.seedMapRenderer.getSeedMapData().getAvailableFeatures(), togglesPerRow);
 
         int toggleMinY = 1;
         for (List<MapFeature> rowToggles : toggleRows) {
@@ -240,13 +240,6 @@ public class SeedMapScreen extends Screen {
         }
 
         return this.zoomMap(Mth.sign(scrollY));
-    }
-
-    public void pinchUpdated(float scale) {
-        if (scale != 1.0f) {
-            // a bit buggy but it works
-            this.zoomMap(Mth.sign(scale - 1.0f));
-        }
     }
 
     private boolean zoomMap(int direction) {

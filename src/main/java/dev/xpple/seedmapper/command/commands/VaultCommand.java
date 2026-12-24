@@ -46,7 +46,7 @@ import static com.mojang.brigadier.arguments.BoolArgumentType.*;
 import static com.mojang.brigadier.arguments.IntegerArgumentType.*;
 import static com.mojang.brigadier.arguments.StringArgumentType.*;
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.*;
 
 public class VaultCommand {
 
@@ -276,7 +276,7 @@ public class VaultCommand {
                         if (!ItemStack.isSameItem(ejectedItem, generatedItem)) {
                             continue offsetLoop;
                         }
-                        if (ejectedItem.count() != generatedItem.count()) {
+                        if (ejectedItem.getCount() != generatedItem.getCount()) {
                             continue offsetLoop;
                         }
                         // only compare enchantments for now

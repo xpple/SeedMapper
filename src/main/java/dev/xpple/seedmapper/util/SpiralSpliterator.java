@@ -22,8 +22,7 @@ public class SpiralSpliterator extends Spliterators.AbstractSpliterator<SpiralSp
     }
 
     public SpiralSpliterator(final int centerX, final int centerZ, final int radius, int step) {
-        long l = (2L * radius) / step + 1;
-        super(l * l, Spliterator.DISTINCT | Spliterator.ORDERED | Spliterator.SIZED | Spliterator.NONNULL | Spliterator.IMMUTABLE);
+        super(((2L * radius) / step + 1) * ((2L * radius) / step + 1), Spliterator.DISTINCT | Spliterator.ORDERED | Spliterator.SIZED | Spliterator.NONNULL | Spliterator.IMMUTABLE);
         this.maxX = centerX + radius;
         this.step = step;
 

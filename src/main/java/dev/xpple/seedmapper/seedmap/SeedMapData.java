@@ -36,6 +36,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import org.jspecify.annotations.Nullable;
@@ -223,7 +224,7 @@ public class SeedMapData {
         ChunkPos chunkPos = tilePos.toChunkPos();
         for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
             for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
-                boolean isSlimeChunk = Cubiomes.isSlimeChunk(this.seed, chunkPos.x() + relChunkX, chunkPos.z() + relChunkZ) != 0;
+                boolean isSlimeChunk = Cubiomes.isSlimeChunk(this.seed, chunkPos.x + relChunkX, chunkPos.z + relChunkZ) != 0;
                 slimeChunks.set(relChunkX + relChunkZ * chunksPerTile, isSlimeChunk);
             }
         }
@@ -252,11 +253,11 @@ public class SeedMapData {
         ChunkPos chunkPos = tilePos.toChunkPos();
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
         for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
-            int minBlockX = SectionPos.sectionToBlockCoord(chunkPos.x() + relChunkX);
+            int minBlockX = SectionPos.sectionToBlockCoord(chunkPos.x + relChunkX);
             for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
-                int minBlockZ = SectionPos.sectionToBlockCoord(chunkPos.z() + relChunkZ);
+                int minBlockZ = SectionPos.sectionToBlockCoord(chunkPos.z + relChunkZ);
                 RandomSource rnd = this.oreVeinRandom.at(minBlockX, 0, minBlockZ);
-                BlockPos pos = new BlockPos(minBlockX + rnd.nextInt(SectionPos.SECTION_SIZE), 0, minBlockZ + rnd.nextInt(SectionPos.SECTION_SIZE));
+                BlockPos pos = new BlockPos(minBlockX + rnd.nextInt(LevelChunkSection.SECTION_WIDTH), 0, minBlockZ + rnd.nextInt(LevelChunkSection.SECTION_WIDTH));
                 IntSet blocks = IntStream.rangeClosed(0, (50 - -60) / 4)
                     .map(y -> 4 * y + -60)
                     .map(y -> Cubiomes.getOreVeinBlockAt(pos.getX(), y, pos.getZ(), this.oreVeinParameters))
@@ -295,8 +296,8 @@ public class SeedMapData {
             MemorySegment rnd = tempArena.allocate(Cubiomes.C_LONG_LONG);
             for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
                 for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
-                    int chunkX = chunkPos.x() + relChunkX;
-                    int chunkZ = chunkPos.z() + relChunkZ;
+                    int chunkX = chunkPos.x + relChunkX;
+                    int chunkZ = chunkPos.z + relChunkZ;
                     for (int canyonCarver : CanyonCarverArgument.CANYON_CARVERS.values()) {
                         MemorySegment ccc = this.canyonCarverConfigs[canyonCarver];
                         if (ccc == null) {

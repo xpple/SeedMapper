@@ -37,7 +37,7 @@ import java.util.concurrent.CancellationException;
 
 import static dev.xpple.seedmapper.thread.LocatorThreadHelper.*;
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
-import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.*;
 
 public class FindCommand {
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -159,7 +159,7 @@ public class FindCommand {
                             int z = Az.add(t.multiply(v2)).intValueExact();
 
                             for (ChunkPos pos : formationEntry.formation()) {
-                                int biome = Cubiomes.getBiomeAt(generator, 4, ((x + pos.x()) << 2) + 2, 319 >> 2, ((z + pos.z()) << 2) + 2);
+                                int biome = Cubiomes.getBiomeAt(generator, 4, ((x + pos.x) << 2) + 2, 319 >> 2, ((z + pos.z) << 2) + 2);
                                 if (Cubiomes.isViableFeatureBiome(Generator.mc(generator), Cubiomes.Treasure(), biome) == 0) {
                                     continue tLoop;
                                 }
@@ -178,8 +178,8 @@ public class FindCommand {
 
             source.sendFeedback(Component.translatable("command.find.cluster.buried_treasure.success", results.size()));
             for (ChunkPos result : results) {
-                int x = result.x() << 4;
-                int z = result.z() << 4;
+                int x = result.x << 4;
+                int z = result.z << 4;
                 MutableComponent coords = ExtraComponentUtils.formatXZ(x, z);
                 MutableComponent commandComponent = command(
                     hover(

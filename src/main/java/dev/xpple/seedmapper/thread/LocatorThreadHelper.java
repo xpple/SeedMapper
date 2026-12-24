@@ -51,14 +51,14 @@ public final class LocatorThreadHelper {
                 switch (e) {
                     case CommandSyntaxException cse -> {
                         if (player != null) {
-                            Minecraft.getInstance().schedule(() -> player.sendSystemMessage(error((MutableComponent) cse.getRawMessage())));
+                            Minecraft.getInstance().schedule(() -> player.displayClientMessage(error((MutableComponent) cse.getRawMessage()), false));
                         }
                     }
                     case CancellationException _ -> {}
                     default -> {
                         LOGGER.error("An error occurred while executing one of SeedMapper's tasks!", e);
                         if (player != null) {
-                            Minecraft.getInstance().schedule(() -> player.sendSystemMessage(error(Component.translatable("commands.exceptions.unknownError"))));
+                            Minecraft.getInstance().schedule(() -> player.displayClientMessage(error(Component.translatable("commands.exceptions.unknownError")), false));
                         }
                     }
                 }

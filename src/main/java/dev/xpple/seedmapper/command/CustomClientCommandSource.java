@@ -5,16 +5,9 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.datafixers.util.Either;
 import com.mojang.datafixers.util.Pair;
-import com.viaversion.viafabricplus.ViaFabricPlus;
-import com.viaversion.viaversion.api.connection.UserConnection;
-import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import com.viaversion.viaversion.protocols.v26_3to26_4.Protocol26_3To26_4;
-import com.viaversion.viaversion.protocols.v26_3to26_4.storage.ProtocolStorables26_4;
-import dev.xpple.seedmapper.MixinConfigPlugin;
 import dev.xpple.seedmapper.command.arguments.SeedResolutionArgument;
 import dev.xpple.seedmapper.command.arguments.VersionArgument;
 import dev.xpple.seedmapper.config.Configs;
-import dev.xpple.seedmapper.mixin.simplewaypoints.SerializationHelperInvoker;
 import dev.xpple.seedmapper.util.SeedDatabaseHelper;
 import dev.xpple.seedmapper.util.SeedIdentifier;
 import dev.xpple.simplewaypoints.api.SimpleWaypointsAPI;
@@ -24,7 +17,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.multiplayer.ClientSuggestionContext;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.permissions.PermissionSet;
@@ -38,21 +31,19 @@ import oshi.annotation.concurrent.ThreadSafe;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.OptionalLong;
 
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
 
-public class CustomClientCommandSource extends ClientSuggestionContext implements FabricClientCommandSource {
+public class CustomClientCommandSource extends ClientSuggestionProvider implements FabricClientCommandSource {
 
     private final Minecraft client;
     private final Entity entity;
     private final Vec3 position;
     private final Vec2 rotation;
     private final ClientLevel level;
-    private final boolean attended;
     private final Map<String, Object> meta;
 
-    public CustomClientCommandSource(ClientPacketListener listener, Minecraft minecraft, Entity entity, Vec3 position, Vec2 rotation, ClientLevel level, boolean attended, PermissionSet permissionSet, Map<String, Object> meta) {
+    public CustomClientCommandSource(ClientPacketListener listener, Minecraft minecraft, Entity entity, Vec3 position, Vec2 rotation, ClientLevel level, PermissionSet permissionSet, Map<String, Object> meta) {
         super(listener, minecraft, permissionSet);
 
         this.client = minecraft;
@@ -60,7 +51,6 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
         this.position = position;
         this.rotation = rotation;
         this.level = level;
-        this.attended = attended;
         this.meta = meta;
     }
 
@@ -68,7 +58,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
         if (source instanceof CustomClientCommandSource custom) {
             return custom;
         }
-        return new CustomClientCommandSource(source.getClient().getConnection(), source.getClient(), source.getEntity(), source.getPosition(), source.getRotation(), source.getLevel(), source.attended(), source.permissions(), new HashMap<>());
+        return new CustomClientCommandSource(source.getClient().getConnection(), source.getClient(), source.getEntity(), source.getPosition(), source.getRotation(), source.getWorld(), source.permissions(), new HashMap<>());
     }
 
     @Override
@@ -81,7 +71,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
     public static void sendFeedback(@Nullable CustomClientCommandSource source, Component message) {
         Minecraft minecraft = getClient(source);
         Runnable action = () -> {
-            minecraft.gui.hud.getChat().addClientSystemMessage(message);
+            minecraft.gui.getChat().addMessage(message);
             minecraft.getNarrator().saySystemChatQueued(message);
         };
         if (minecraft.isSameThread()) {
@@ -138,13 +128,13 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
     }
 
     @Override
-    public ClientLevel getLevel() {
+    public ClientLevel getWorld() {
         return this.level;
     }
 
-    public static ClientLevel getLevel(@Nullable CustomClientCommandSource source) {
+    public static ClientLevel getWorld(@Nullable CustomClientCommandSource source) {
         ClientLevel level = Optional.ofNullable(source)
-            .map(FabricClientCommandSource::getLevel)
+            .map(FabricClientCommandSource::getWorld)
             .orElse(Minecraft.getInstance().level);
         assert level != null;
         return level;
@@ -155,25 +145,20 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
         return this.meta.get(key);
     }
 
-    @Override
-    public boolean attended() {
-        return this.attended;
-    }
-
     public CustomClientCommandSource withEntity(Entity entity) {
-        return new CustomClientCommandSource(this.client.getConnection(), this.client, entity, this.position, this.rotation, this.level, this.attended, this.permissions(), this.meta);
+        return new CustomClientCommandSource(this.client.getConnection(), this.client, entity, this.position, this.rotation, this.level, this.permissions(), this.meta);
     }
 
     public CustomClientCommandSource withPosition(Vec3 position) {
-        return new CustomClientCommandSource(this.client.getConnection(), this.client, this.entity, position, this.rotation, this.level, this.attended, this.permissions(), this.meta);
+        return new CustomClientCommandSource(this.client.getConnection(), this.client, this.entity, position, this.rotation, this.level, this.permissions(), this.meta);
     }
 
     public CustomClientCommandSource withRotation(Vec2 rotation) {
-        return new CustomClientCommandSource(this.client.getConnection(), this.client, this.entity, this.position, rotation, this.level, this.attended, this.permissions(), this.meta);
+        return new CustomClientCommandSource(this.client.getConnection(), this.client, this.entity, this.position, rotation, this.level, this.permissions(), this.meta);
     }
 
     public CustomClientCommandSource withLevel(ClientLevel level) {
-        return new CustomClientCommandSource(this.client.getConnection(), this.client, this.entity, this.position, this.rotation, level, this.attended, this.permissions(), this.meta);
+        return new CustomClientCommandSource(this.client.getConnection(), this.client, this.entity, this.position, this.rotation, level, this.permissions(), this.meta);
     }
 
     public CustomClientCommandSource withMeta(String key, Object value) {
@@ -199,7 +184,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
                 case SEED_CONFIG -> Configs.Seed;
                 case SAVED_SEEDS_CONFIG -> {
                     String key = SimpleWaypointsAPI.getInstance().getWorldIdentifier(Minecraft.getInstance());
-                    yield Optionull.map(key, k -> Configs.SavedSeeds.get(SerializationHelperInvoker.invokeUpgradeWorldIdentifier(k)));
+                    yield Optionull.map(key, Configs.SavedSeeds::get);
                 }
                 case ONLINE_DATABASE -> {
                     // match SeedCrackerX's key format
@@ -209,8 +194,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
                         yield null;
                     }
                     String key = clientPacketListener.getConnection().getRemoteAddress().toString();
-                    OptionalLong biomeZoomSeed = getBiomeZoomSeed();
-                    yield SeedDatabaseHelper.getSeed(key, biomeZoomSeed.isPresent() ? biomeZoomSeed.getAsLong() : null);
+                    yield SeedDatabaseHelper.getSeed(key, getWorld(source).getBiomeManager().biomeZoomSeed);
                 }
             };
             if (seed != null) {
@@ -232,7 +216,7 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
         return Optional.ofNullable(source)
             .map(s -> s.getMeta("dimension"))
             .flatMap(m -> Optional.ofNullable(m instanceof Integer dimension ? dimension : null))
-            .orElseGet(() -> inferDimension(getLevel(source).dimensionType()));
+            .orElseGet(() -> inferDimension(getWorld(source).dimensionType()));
     }
 
     public int getVersion() throws CommandSyntaxException {
@@ -287,21 +271,6 @@ public class CustomClientCommandSource extends ClientSuggestionContext implement
             throw result.right().get();
         }
         return result.left().orElseThrow();
-    }
-
-    public static OptionalLong getBiomeZoomSeed() {
-        if (!MixinConfigPlugin.VIAFABRICPLUS_AVAILABLE) {
-            return OptionalLong.empty();
-        }
-        UserConnection userConnection = ViaFabricPlus.api().userConnection();
-        if (userConnection == null) {
-            return OptionalLong.empty();
-        }
-        if (ViaFabricPlus.api().targetVersion().newerThanOrEqualTo(ProtocolVersion.v26_4)) {
-            return OptionalLong.empty();
-        }
-        // there is a slight chance of desync here, this gets updated before `minecraft.level` is
-        return OptionalLong.of(userConnection.<ProtocolStorables26_4>storables(Protocol26_3To26_4.class).biomeZoomSeed());
     }
 
     public static int inferDimension(DimensionType dimensionType) {

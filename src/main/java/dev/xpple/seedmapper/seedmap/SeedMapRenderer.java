@@ -22,13 +22,13 @@ import it.unimi.dsi.fastutil.objects.ObjectIterator;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.client.gui.components.PlayerFaceExtractor;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.state.gui.BlitRenderState;
-import net.minecraft.client.renderer.texture.TextureHandle;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.gui.render.state.BlitRenderState;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.Identifier;
@@ -36,6 +36,7 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.CommonColors;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.phys.Vec2;
 import org.joml.Matrix3x2f;
 import org.joml.Vector2f;
@@ -98,7 +99,7 @@ public class SeedMapRenderer {
     private static final Identifier DIRECTION_ARROW_TEXTURE = Identifier.fromNamespaceAndPath(SeedMapper.MOD_ID, "textures/gui/arrow.png");
 
     private static final Identifier SEED_MAP_LOADING_TEXTURE_IDENTIFIER = Identifier.fromNamespaceAndPath(SeedMapper.MOD_ID, "textures/gui/seed_map_loading.png");
-    private static final TextureHandle SEED_MAP_LOADING_TEXTURE = Minecraft.getInstance().getTextureManager().getTexture(SEED_MAP_LOADING_TEXTURE_IDENTIFIER);
+    private static final AbstractTexture SEED_MAP_LOADING_TEXTURE = Minecraft.getInstance().getTextureManager().getTexture(SEED_MAP_LOADING_TEXTURE_IDENTIFIER);
 
     private static final Minecraft minecraft = Minecraft.getInstance();
 
@@ -157,7 +158,7 @@ public class SeedMapRenderer {
         return biomeScale.val <= BiomeScale.SCALE_4.val;
     }
 
-    public void renderBiomes(GuiGraphicsExtractor guiGraphicsExtractor) {
+    public void renderBiomes(GuiGraphics guiGraphics) {
         BiomeScale scale = getBiomeScale();
 
         int tileSizePixels = TilePos.SIZE_PIXELS;
@@ -178,12 +179,12 @@ public class SeedMapRenderer {
                 } else {
                     tile = new Tile(tilePos, SEED_MAP_LOADING_TEXTURE);
                 }
-                this.drawTile(guiGraphicsExtractor, tile);
+                this.drawTile(guiGraphics, tile);
             }
         }
     }
 
-    public void renderSlimeChunks(GuiGraphicsExtractor guiGraphicsExtractor) {
+    public void renderSlimeChunks(GuiGraphics guiGraphics) {
         BiomeScale scale = getBiomeScale();
 
         if (!shouldRenderSlimeChunks(scale)) {
@@ -205,13 +206,13 @@ public class SeedMapRenderer {
                 BitSet slimeChunkData = this.seedMapData.getSlimeChunkData(tilePos);
                 if (slimeChunkData != null) {
                     Tile tile = this.slimeChunkTileCache.computeIfAbsent(tilePos, _ -> this.createSlimeChunkTile(tilePos, slimeChunkData));
-                    this.drawTile(guiGraphicsExtractor, tile);
+                    this.drawTile(guiGraphics, tile);
                 }
             }
         }
     }
 
-    public void renderFeatures(GuiGraphicsExtractor guiGraphicsExtractor) {
+    public void renderFeatures(GuiGraphics guiGraphics) {
         BiomeScale scale = getBiomeScale();
 
         if (!shouldRenderFeatures(scale)) {
@@ -267,7 +268,7 @@ public class SeedMapRenderer {
                 });
         }
 
-        guiGraphicsExtractor.nextStratum();
+        guiGraphics.nextStratum();
 
         // draw strongholds
         if (this.seedMapData.getAvailableFeatures().contains(MapFeature.STRONGHOLD) && Configs.ToggledFeatures.contains(MapFeature.STRONGHOLD)) {
@@ -306,8 +307,8 @@ public class SeedMapRenderer {
                     canyonData.stream().forEach(i -> {
                         int relChunkX = i % chunksPerTile;
                         int relChunkZ = i / chunksPerTile;
-                        int chunkX = chunkPos.x() + relChunkX;
-                        int chunkZ = chunkPos.z() + relChunkZ;
+                        int chunkX = chunkPos.x + relChunkX;
+                        int chunkZ = chunkPos.z + relChunkZ;
                         this.addFeatureWidget(MapFeature.CANYON, new BlockPos(SectionPos.sectionToBlockCoord(chunkX), 0, SectionPos.sectionToBlockCoord(chunkZ)));
                     });
                 }
@@ -331,14 +332,14 @@ public class SeedMapRenderer {
                         }
                         int waypointCenterX = widget.x + widget.width() / 2;
                         int waypointCenterY = widget.y + widget.width() / 2;
-                        var pose = guiGraphicsExtractor.pose();
+                        var pose = guiGraphics.pose();
                         pose.pushMatrix();
                         if (this.rotateIcons && Configs.RotateMinimap) {
                             pose.translate(waypointCenterX, waypointCenterY);
                             pose.rotate((float) (Math.toRadians(this.playerRotation.y) - Math.PI));
                             pose.translate(-waypointCenterX, -waypointCenterY);
                         }
-                        guiGraphicsExtractor.centeredText(minecraft.font, name, waypointCenterX, waypointCenterY + widget.height() / 2, ARGB.color(255, waypoint.color()));
+                        guiGraphics.drawCenteredString(minecraft.font, name, waypointCenterX, waypointCenterY + widget.height() / 2, ARGB.color(255, waypoint.color()));
                         pose.popMatrix();
                     });
                 }
@@ -351,10 +352,10 @@ public class SeedMapRenderer {
             this.addFeatureWidget(MapFeature.WORLD_SPAWN, spawnPoint);
         }
 
-        this.drawFeatureIcons(guiGraphicsExtractor);
+        this.drawFeatureIcons(guiGraphics);
     }
 
-    private void drawTile(GuiGraphicsExtractor guiGraphicsExtractor, Tile tile) {
+    private void drawTile(GuiGraphics guiGraphics, Tile tile) {
         TilePos tilePos = tile.pos();
         QuartPos2f relTileQuart = QuartPos2f.fromQuartPos(QuartPos2.fromTilePos(tilePos)).subtract(this.centerQuart);
         float tileSizePixels = (TilePos.SIZE_PIXELS * tilePos.biomeScale().val) / Configs.BlocksPerPixel;
@@ -393,44 +394,46 @@ public class SeedMapRenderer {
             maxY = this.verticalPadding.getAsInt() + this.seedMapHeight;
         } else v1 = 1;
 
-        guiGraphicsExtractor.innerBlit(GuiPipeline.TEXTURED, tile.texture().textureView(), tile.texture().sampler(), minX, minY, maxX, maxY, u0, u1, v0, v1, CommonColors.WHITE);
+        guiGraphics.submitBlit(RenderPipelines.GUI_TEXTURED, tile.texture().getTextureView(), tile.texture().getSampler(), minX, minY, maxX, maxY, u0, u1, v0, v1, CommonColors.WHITE);
     }
 
     private Tile createBiomeTile(TilePos tilePos, int[] biomeData) {
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapData.getSeedIdentifierWithDimension();
-        try (NativeImage nativeImage = new NativeImage(TilePos.SIZE_PIXELS, TilePos.SIZE_PIXELS, true)) {
-            int width = nativeImage.getWidth();
-            int height = nativeImage.getHeight();
-            for (int relX = 0; relX < width; relX++) {
-                for (int relZ = 0; relZ < height; relZ++) {
-                    int biome = biomeData[relX + relZ * width];
-                    nativeImage.setPixel(relX, relZ, biomeColors[biome]);
-                }
+        Tile tile = new Tile(tilePos, seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension());
+        DynamicTexture texture = (DynamicTexture) tile.texture();
+        NativeImage nativeImage = texture.getPixels();
+        int width = nativeImage.getWidth();
+        int height = nativeImage.getHeight();
+        for (int relX = 0; relX < width; relX++) {
+            for (int relZ = 0; relZ < height; relZ++) {
+                int biome = biomeData[relX + relZ * width];
+                nativeImage.setPixel(relX, relZ, biomeColors[biome]);
             }
-            TextureResources textureResources = TextureResources.from2dImage(() -> "Biome tile %s %s (%d/%d)".formatted(tilePos.x(), tilePos.z(), seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension()), nativeImage);
-            return new Tile(tilePos, textureResources);
         }
+        texture.upload();
+        return tile;
     }
 
     private Tile createSlimeChunkTile(TilePos tilePos, BitSet slimeChunkData) {
         assert shouldRenderSlimeChunks(tilePos.biomeScale());
 
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
-        int chunkSize = SectionPos.SECTION_SIZE / tilePos.biomeScale().val;
+        int chunkSize = LevelChunkSection.SECTION_WIDTH / tilePos.biomeScale().val;
 
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapData.getSeedIdentifierWithDimension();
-        try (NativeImage nativeImage = new NativeImage(TilePos.SIZE_PIXELS, TilePos.SIZE_PIXELS, true)) {
-            for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
-                for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
-                    boolean isSlimeChunk = slimeChunkData.get(relChunkX + relChunkZ * chunksPerTile);
-                    if (isSlimeChunk) {
-                        nativeImage.fillRect(chunkSize * relChunkX, chunkSize * relChunkZ, chunkSize, chunkSize, CommonColors.GREEN);
-                    }
+        Tile tile = new Tile(tilePos, seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension());
+        DynamicTexture texture = (DynamicTexture) tile.texture();
+        NativeImage nativeImage = texture.getPixels();
+        for (int relChunkX = 0; relChunkX < chunksPerTile; relChunkX++) {
+            for (int relChunkZ = 0; relChunkZ < chunksPerTile; relChunkZ++) {
+                boolean isSlimeChunk = slimeChunkData.get(relChunkX + relChunkZ * chunksPerTile);
+                if (isSlimeChunk) {
+                    nativeImage.fillRect(chunkSize * relChunkX, chunkSize * relChunkZ, chunkSize, chunkSize, CommonColors.GREEN);
                 }
             }
-            TextureResources textureResources = TextureResources.from2dImage(() -> "Slime chunk tile %s %s (%d/%d)".formatted(tilePos.x(), tilePos.z(), seedIdentifierWithDimension.seed(), seedIdentifierWithDimension.dimension()), nativeImage);
-            return new Tile(tilePos, textureResources);
         }
+        texture.upload();
+        return tile;
     }
 
     private @Nullable FeatureWidget addFeatureWidget(MapFeature feature, BlockPos pos) {
@@ -447,19 +450,19 @@ public class SeedMapRenderer {
         return widget;
     }
 
-    private void drawFeatureIcons(GuiGraphicsExtractor guiGraphicsExtractor) {
+    private void drawFeatureIcons(GuiGraphics guiGraphics) {
         for (ObjectIterator<FeatureWidget> iterator = this.featureWidgets.iterator(); iterator.hasNext();) {
             FeatureWidget widget = iterator.next();
             if (Configs.ToggledFeatures.contains(widget.feature)) {
                 MapFeature.Texture texture = widget.texture();
-                this.drawIcon(guiGraphicsExtractor, texture.identifier(), widget.x, widget.y, texture.width(), texture.height(), CommonColors.WHITE);
+                this.drawIcon(guiGraphics, texture.identifier(), widget.x, widget.y, texture.width(), texture.height(), CommonColors.WHITE);
             } else {
                 iterator.remove();
             }
         }
     }
 
-    public void drawPlayerIndicator(GuiGraphicsExtractor guiGraphicsExtractor) {
+    public void drawPlayerIndicator(GuiGraphics guiGraphics) {
         if (!this.seedMapData.getAvailableFeatures().contains(MapFeature.PLAYER_ICON) || !Configs.ToggledFeatures.contains(MapFeature.PLAYER_ICON)) {
             return;
         }
@@ -471,14 +474,14 @@ public class SeedMapRenderer {
         if (playerMinX < this.horizontalPadding.getAsInt() || playerMaxX > this.horizontalPadding.getAsInt() + this.seedMapWidth || playerMinY < this.verticalPadding.getAsInt() || playerMaxY > this.verticalPadding.getAsInt() + this.seedMapHeight) {
             return;
         }
-        PlayerFaceExtractor.extractRenderState(guiGraphicsExtractor, minecraft.player.getSkin(), playerMinX, playerMinY, 20);
+        PlayerFaceRenderer.draw(guiGraphics, minecraft.player.getSkin(), playerMinX, playerMinY, 20);
 
-        this.drawDirectionArrow(guiGraphicsExtractor, playerMinX, playerMinY, -30);
+        this.drawDirectionArrow(guiGraphics, playerMinX, playerMinY, -30);
     }
 
-    public void drawDirectionArrow(GuiGraphicsExtractor guiGraphicsExtractor, int playerMinX, int playerMinY, int verticalOffset) {
-        guiGraphicsExtractor.pose().pushMatrix();
-        Matrix3x2f transform = guiGraphicsExtractor.pose() // transformations are applied in reverse order
+    public void drawDirectionArrow(GuiGraphics guiGraphics, int playerMinX, int playerMinY, int verticalOffset) {
+        guiGraphics.pose().pushMatrix();
+        Matrix3x2f transform = guiGraphics.pose() // transformations are applied in reverse order
             .translate(10, 10)
             .translate(playerMinX, playerMinY)
             .rotate((float) (Math.toRadians(this.playerRotation.y) + Math.PI))
@@ -490,9 +493,9 @@ public class SeedMapRenderer {
             .allMatch(v -> v.x >= this.horizontalPadding.getAsInt() && v.x <= this.horizontalPadding.getAsInt() + this.seedMapWidth &&
                 v.y >= this.verticalPadding.getAsInt() && v.y <= this.verticalPadding.getAsInt() + this.seedMapHeight);
         if (withinBounds) {
-            drawIconStatic(guiGraphicsExtractor, DIRECTION_ARROW_TEXTURE, 0, 0, 20, 20, CommonColors.WHITE);
+            drawIconStatic(guiGraphics, DIRECTION_ARROW_TEXTURE, 0, 0, 20, 20, CommonColors.WHITE);
         }
-        guiGraphicsExtractor.pose().popMatrix();
+        guiGraphics.pose().popMatrix();
     }
 
     public void moveCenter(QuartPos2f newCenter) {
@@ -585,12 +588,12 @@ public class SeedMapRenderer {
             return true;
         }
 
-        public void render(GuiGraphicsExtractor guiGraphicsExtractor, int color) {
+        public void render(GuiGraphics guiGraphics, int color) {
             MapFeature.Texture texture = this.texture();
             int iconWidth = texture.width();
             int iconHeight = texture.height();
 
-            drawIconStatic(guiGraphicsExtractor, texture.identifier(), this.x, this.y, iconWidth, iconHeight, color);
+            drawIconStatic(guiGraphics, texture.identifier(), this.x, this.y, iconWidth, iconHeight, color);
         }
 
         @Override
@@ -608,24 +611,24 @@ public class SeedMapRenderer {
         }
     }
 
-    private void drawIcon(GuiGraphicsExtractor guiGraphicsExtractor, Identifier identifier, int minX, int minY, int iconWidth, int iconHeight, int color) {
-        var pose = guiGraphicsExtractor.pose();
+    private void drawIcon(GuiGraphics guiGraphics, Identifier identifier, int minX, int minY, int iconWidth, int iconHeight, int color) {
+        var pose = guiGraphics.pose();
         pose.pushMatrix();
         if (this.rotateIcons && Configs.RotateMinimap) {
             pose.translate(minX + (float) iconWidth / 2, minY + (float) iconWidth / 2);
             pose.rotate((float) (Math.toRadians(this.playerRotation.y) - Math.PI));
             pose.translate(-minX - (float) iconWidth / 2, -minY - (float) iconWidth / 2);
         }
-        drawIconStatic(guiGraphicsExtractor, identifier, minX, minY, iconWidth, iconHeight, color);
+        drawIconStatic(guiGraphics, identifier, minX, minY, iconWidth, iconHeight, color);
         pose.popMatrix();
     }
 
-    public static void drawIconStatic(GuiGraphicsExtractor guiGraphicsExtractor, Identifier identifier, int minX, int minY, int iconWidth, int iconHeight, int color) {
+    public static void drawIconStatic(GuiGraphics guiGraphics, Identifier identifier, int minX, int minY, int iconWidth, int iconHeight, int color) {
         // Skip intersection checks (GuiRenderState.hasIntersection) you would otherwise get when calling
         // GuiGraphics.blit as these checks incur a significant performance hit
-        TextureHandle texture = minecraft.getTextureManager().getTexture(identifier);
-        BlitRenderState renderState = new BlitRenderState(GuiPipeline.TEXTURED, TextureSetup.singleTexture(texture.textureView(), texture.sampler()), new Matrix3x2f(guiGraphicsExtractor.pose()), minX, minY, minX + iconWidth, minY + iconHeight, 0, 1, 0, 1, color, guiGraphicsExtractor.scissorStack.peek());
-        guiGraphicsExtractor.guiRenderState.addBlitToCurrentLayer(renderState);
+        AbstractTexture texture = minecraft.getTextureManager().getTexture(identifier);
+        BlitRenderState renderState = new BlitRenderState(RenderPipelines.GUI_TEXTURED, TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler()), new Matrix3x2f(guiGraphics.pose()), minX, minY, minX + iconWidth, minY + iconHeight, 0, 1, 0, 1, color, guiGraphics.scissorStack.peek());
+        guiGraphics.guiRenderState.submitBlitToCurrentLayer(renderState);
     }
 
     public SeedMapData getSeedMapData() {
