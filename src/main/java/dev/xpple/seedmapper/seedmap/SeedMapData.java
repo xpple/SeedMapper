@@ -169,8 +169,8 @@ public class SeedMapData {
         return this.structureCache.computeIfAbsent(chunkPos, _ -> new ChunkStructureData(chunkPos, new Int2ObjectArrayMap<>()));
     }
 
-    public @Nullable StructureData getStructureData(ChunkStructureData chunkStructureData, MapFeature feature, RegionPos regionPos, MemorySegment structurePos, StructureChecks.GenerationCheck generationCheck) {
-        return chunkStructureData.structures().computeIfAbsent(feature.getStructureId(), _ -> this.calculateStructureData(feature, regionPos, structurePos, generationCheck));
+    public @Nullable StructureData getStructureData(ChunkStructureData chunkStructureData, MapFeature feature, RegionPos regionPos, StructureChecks.GenerationCheck generationCheck) {
+        return chunkStructureData.structures().computeIfAbsent(feature.getStructureId(), _ -> this.calculateStructureData(feature, regionPos, generationCheck));
     }
 
     public @Nullable TwoDTree getStrongholdData() {
@@ -230,20 +230,23 @@ public class SeedMapData {
         return slimeChunks;
     }
 
-    private @Nullable StructureData calculateStructureData(MapFeature feature, RegionPos regionPos, MemorySegment structurePos, StructureChecks.GenerationCheck generationCheck) {
-        if (!generationCheck.check(this.structureTerrainNoise, regionPos.x(), regionPos.z(), structurePos)) {
-            return null;
-        }
+    private @Nullable StructureData calculateStructureData(MapFeature feature, RegionPos regionPos, StructureChecks.GenerationCheck generationCheck) {
+        try (Arena tempArena = Arena.ofConfined()) {
+            MemorySegment structurePos = Pos.allocate(tempArena);
+            if (!generationCheck.check(this.structureTerrainNoise, regionPos.x(), regionPos.z(), structurePos)) {
+                return null;
+            }
 
-        BlockPos pos = new BlockPos(Pos.x(structurePos), 0, Pos.z(structurePos));
-        OptionalInt optionalBiome = getBiome(QuartPos2.fromBlockPos(pos), SeedMapData.DEFAULT_BIOME_SCALE);
-        MapFeature.Texture texture;
-        if (optionalBiome.isEmpty()) {
-            texture = feature.getDefaultTexture();
-        } else {
-            texture = feature.getVariantTexture(this.structureTerrainNoise, this.seedIdentifierWithDimension, pos.getX(), pos.getZ(), optionalBiome.getAsInt());
+            BlockPos pos = new BlockPos(Pos.x(structurePos), 0, Pos.z(structurePos));
+            OptionalInt optionalBiome = getBiome(QuartPos2.fromBlockPos(pos), SeedMapData.DEFAULT_BIOME_SCALE);
+            MapFeature.Texture texture;
+            if (optionalBiome.isEmpty()) {
+                texture = feature.getDefaultTexture();
+            } else {
+                texture = feature.getVariantTexture(this.structureTerrainNoise, this.seedIdentifierWithDimension, pos.getX(), pos.getZ(), optionalBiome.getAsInt());
+            }
+            return new StructureData(pos, texture);
         }
-        return new StructureData(pos, texture);
     }
 
     private @Nullable OreVeinData calculateOreVein(TilePos tilePos) {

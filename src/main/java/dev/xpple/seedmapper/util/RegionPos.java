@@ -1,6 +1,7 @@
 package dev.xpple.seedmapper.util;
 
 import dev.xpple.seedmapper.seedmap.TilePos;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
@@ -45,5 +46,15 @@ public record RegionPos(int x, int z, int regionSizeChunks) {
     public RegionPos subtract(RegionPos regionPos) {
         assert this.regionSizeChunks == regionPos.regionSizeChunks;
         return this.add(-regionPos.x, -regionPos.z);
+    }
+
+    @Override
+    public int hashCode() {
+        // |x|,|z| <= 30000000/16, ceil(log2(30000000/16)) + 1 = 22
+        long key = 0;
+        key |= (long)this.x & ((1L << 22) - 1);
+        key |= ((long)this.z & ((1L << 22) - 1)) << 22;
+        key |= (long)this.regionSizeChunks << 44;
+        return Long.hashCode(HashCommon.murmurHash3(key));
     }
 }
