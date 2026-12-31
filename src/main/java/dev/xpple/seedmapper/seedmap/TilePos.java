@@ -1,6 +1,7 @@
 package dev.xpple.seedmapper.seedmap;
 
 import dev.xpple.seedmapper.util.QuartPos2;
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.core.SectionPos;
@@ -45,5 +46,15 @@ public record TilePos(int x, int z, BiomeScale biomeScale) {
     public TilePos subtract(TilePos tilePos) {
         assert this.biomeScale == tilePos.biomeScale;
         return this.add(-tilePos.x, -tilePos.z);
+    }
+
+    @Override
+    public int hashCode() {
+        // |x|,|z| <= 30000000 for all biome scales, ceil(log2(30000000)) + 1 = 26
+        long key = 0;
+        key |= ((long)this.x) & ((1L << 26) - 1);
+        key |= (((long)this.z) & ((1L << 26) - 1)) << 26;
+        key |= (long)this.biomeScale.ordinal() << 52;
+        return Long.hashCode(HashCommon.murmurHash3(key));
     }
 }

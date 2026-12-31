@@ -48,7 +48,6 @@ import java.lang.foreign.ValueLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import java.util.stream.Gatherers;
 
 import static dev.xpple.seedmapper.util.ChatBuilder.*;
@@ -81,7 +80,7 @@ public class SeedMapScreen extends Screen {
     @UnknownNullability
     private EditBox waypointNameEditBox;
 
-    private @Nullable SeedMapRenderer.FeatureWidget markerWidget = null;
+    private SeedMapRenderer.@Nullable FeatureWidget markerWidget = null;
     private @Nullable ChestLootWidget chestLootWidget = null;
 
     private final Registry<Enchantment> enchantmentsRegistry;
@@ -142,10 +141,8 @@ public class SeedMapScreen extends Screen {
 
         // draw hovered coordinates and biome
         MutableComponent coordinates = accent("x: %d, y: %d, z: %d".formatted(QuartPos.toBlock(this.mouseQuart.x()), this.seedMapRenderer.getSeedMapData().getBiomeYHeight(), QuartPos.toBlock(this.mouseQuart.z())));
-        OptionalInt optionalBiome = this.seedMapRenderer.getSeedMapData().getBiome(this.mouseQuart, SeedMapRenderer.getBiomeScale());
-        if (optionalBiome.isPresent()) {
-            coordinates = coordinates.append(" [%s]".formatted(Cubiomes.biome2str(seedIdentifierWithDimension.version(), optionalBiome.getAsInt()).getString(0)));
-        }
+        int biome = this.seedMapRenderer.getSeedMapData().getBiome(this.mouseQuart, SeedMapRenderer.getBiomeScale());
+        coordinates = coordinates.append(" [%s]".formatted(Cubiomes.biome2str(seedIdentifierWithDimension.version(), biome).getString(0)));
         if (this.displayCoordinatesCopiedTicks > 0) {
             coordinates = Component.translatable("seedMap.coordinatesCopied", coordinates);
         }
@@ -329,7 +326,7 @@ public class SeedMapScreen extends Screen {
         if (button != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
-        if (!SeedMapRenderer.shouldRenderFeatures(SeedMapRenderer.getBiomeScale())) {
+        if (!SeedMapRenderer.shouldRenderAnyFeatures(SeedMapRenderer.getBiomeScale())) {
             return false;
         }
         double mouseX = mouseButtonEvent.x();
@@ -354,11 +351,7 @@ public class SeedMapScreen extends Screen {
             return;
         }
         BlockPos pos = widget.featureLocation();
-        OptionalInt optionalBiome = this.seedMapRenderer.getSeedMapData().getBiome(QuartPos2.fromBlockPos(pos), SeedMapData.DEFAULT_BIOME_SCALE);
-        if (optionalBiome.isEmpty()) {
-            return;
-        }
-        int biome = optionalBiome.getAsInt();
+        int biome = this.seedMapRenderer.getSeedMapData().getBiome(QuartPos2.fromBlockPos(pos), SeedMapData.DEFAULT_BIOME_SCALE);
         // temporary arena so that everything will be deallocated after the loot is calculated
         try (Arena tempArena = Arena.ofConfined()) {
             MemorySegment structureVariant = StructureVariant.allocate(tempArena);

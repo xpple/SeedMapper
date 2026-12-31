@@ -125,7 +125,7 @@ public class SeedMapRenderer {
     private final Object2ObjectMap<ObjectIntPair<TilePos>, Tile> biomeTileCache = new Object2ObjectOpenHashMap<>();
     private final Object2ObjectMap<TilePos, Tile> slimeChunkTileCache = new Object2ObjectOpenHashMap<>();
 
-    private final Object2ObjectMap<IntObjectPair<RegionPos>, ChunkPos> structurePositionsInRegion = new Object2ObjectOpenCustomHashMap<>(new Hash.Strategy<IntObjectPair<RegionPos>>() {
+    private final Object2ObjectMap<IntObjectPair<RegionPos>, ChunkPos> structurePositionsInRegion = new Object2ObjectOpenCustomHashMap<>(new Hash.Strategy<>() {
         @Override
         public int hashCode(@Nullable IntObjectPair<RegionPos> pair) {
             if (pair == null) {
@@ -169,12 +169,28 @@ public class SeedMapRenderer {
         return scales[scales.length - 1];
     }
 
-    public static boolean shouldRenderSlimeChunks(BiomeScale biomeScale) {
-        return biomeScale.val <= BiomeScale.SCALE_4.val;
+    public static boolean shouldRenderAnyFeatures(BiomeScale biomeScale) {
+        return biomeScale.val <= BiomeScale.SCALE_16.val;
     }
 
-    public static boolean shouldRenderFeatures(BiomeScale biomeScale) {
-        return biomeScale.val <= BiomeScale.SCALE_4.val;
+    public boolean shouldRenderFeature(BiomeScale scale, MapFeature feature) {
+        if (!Configs.ToggledFeatures.contains(feature)) {
+            return false;
+        }
+        if (!this.seedMapData.getAvailableFeatures().contains(feature)) {
+            return false;
+        }
+        if (scale.val <= BiomeScale.SCALE_4.val) {
+            return true;
+        }
+        // features that generate once per chunk using getStructurePos cause lag when zoomed out
+        return switch (feature) {
+            case DESERT_PYRAMID, OCEAN_RUIN, SHIPWRECK, MONUMENT, MANSION, OUTPOST, RUINED_PORTAL, RUINED_PORTAL_N,
+                 ANCIENT_CITY, VILLAGE, IGLOO, COPPER_ORE_VEIN, FORTRESS, BASTION, END_CITY, TRAIL_RUINS,
+                 TRIAL_CHAMBERS, ABANDONED_CAMP, WORLD_SPAWN, WAYPOINT, PLAYER_ICON, IRON_ORE_VEIN,
+                 JUNGLE_PYRAMID, SWAMP_HUT, STRONGHOLD -> true;
+            case TREASURE, MINESHAFT, DESERT_WELL, GEODE, NETHER_FOSSIL, END_GATEWAY, CANYON, SLIME_CHUNK -> false;
+        };
     }
 
     public void renderBiomes(GuiGraphicsExtractor guiGraphicsExtractor) {
@@ -205,11 +221,7 @@ public class SeedMapRenderer {
     public void renderSlimeChunks(GuiGraphicsExtractor guiGraphicsExtractor) {
         BiomeScale scale = getBiomeScale();
 
-        if (!shouldRenderSlimeChunks(scale)) {
-            return;
-        }
-
-        if (!this.shouldRenderFeature(MapFeature.SLIME_CHUNK)) {
+        if (!this.shouldRenderFeature(scale, MapFeature.SLIME_CHUNK)) {
             return;
         }
 
@@ -232,7 +244,7 @@ public class SeedMapRenderer {
     public void renderFeatures(GuiGraphicsExtractor guiGraphicsExtractor) {
         BiomeScale scale = getBiomeScale();
 
-        if (!shouldRenderFeatures(scale)) {
+        if (!shouldRenderAnyFeatures(scale)) {
             return;
         }
 
@@ -253,6 +265,9 @@ public class SeedMapRenderer {
                 .filter(Configs.ToggledFeatures::contains)
                 .filter(f -> f.getStructureId() != -1)
                 .forEach(feature -> {
+                    if (!shouldRenderFeature(scale, feature)) {
+                        return;
+                    }
                     int structure = feature.getStructureId();
                     MemorySegment structureConfig = this.seedMapData.getStructureConfig(structure);
                     if (structureConfig == null) {
@@ -290,7 +305,7 @@ public class SeedMapRenderer {
         guiGraphicsExtractor.nextStratum();
 
         // draw strongholds
-        if (this.shouldRenderFeature(MapFeature.STRONGHOLD)) {
+        if (this.shouldRenderFeature(scale, MapFeature.STRONGHOLD)) {
             TwoDTree tree = this.seedMapData.getStrongholdData();
             if (tree != null) {
                 for (BlockPos strongholdPos : tree) {
@@ -300,7 +315,7 @@ public class SeedMapRenderer {
         }
 
         // compute ore veins
-        if (this.shouldRenderFeature(MapFeature.COPPER_ORE_VEIN) || this.shouldRenderFeature(MapFeature.IRON_ORE_VEIN)) {
+        if (this.shouldRenderFeature(scale, MapFeature.COPPER_ORE_VEIN) || this.shouldRenderFeature(scale, MapFeature.IRON_ORE_VEIN)) {
             for (int relTileX = -horTileRadius; relTileX <= horTileRadius; relTileX++) {
                 for (int relTileZ = -verTileRadius; relTileZ <= verTileRadius; relTileZ++) {
                     TilePos tilePos = centerTile.add(relTileX, relTileZ);
@@ -316,7 +331,7 @@ public class SeedMapRenderer {
         }
 
         // compute canyons
-        if (this.shouldRenderFeature(MapFeature.CANYON)) {
+        if (this.shouldRenderFeature(scale, MapFeature.CANYON)) {
             for (int relTileX = -horTileRadius; relTileX <= horTileRadius; relTileX++) {
                 for (int relTileZ = -verTileRadius; relTileZ <= verTileRadius; relTileZ++) {
                     TilePos tilePos = centerTile.add(relTileX, relTileZ);
@@ -334,7 +349,7 @@ public class SeedMapRenderer {
         }
 
         // draw waypoints
-        if (this.shouldRenderFeature(MapFeature.WAYPOINT)) {
+        if (this.shouldRenderFeature(scale, MapFeature.WAYPOINT)) {
             SimpleWaypointsAPI waypointsApi = SimpleWaypointsAPI.getInstance();
             String identifier = waypointsApi.getWorldIdentifier(minecraft);
             if (identifier != null) {
@@ -365,16 +380,12 @@ public class SeedMapRenderer {
         }
 
         // calculate spawn point
-        if (this.shouldRenderFeature(MapFeature.WORLD_SPAWN)) {
+        if (this.shouldRenderFeature(scale, MapFeature.WORLD_SPAWN)) {
             BlockPos spawnPoint = this.seedMapData.getSpawn();
             this.addFeatureWidget(MapFeature.WORLD_SPAWN, spawnPoint);
         }
 
         this.drawFeatureIcons(guiGraphicsExtractor);
-    }
-
-    private boolean shouldRenderFeature(MapFeature feature) {
-        return this.seedMapData.getAvailableFeatures().contains(feature) && Configs.ToggledFeatures.contains(feature);
     }
 
     private void drawTile(GuiGraphicsExtractor guiGraphicsExtractor, Tile tile) {
@@ -436,7 +447,7 @@ public class SeedMapRenderer {
     }
 
     private Tile createSlimeChunkTile(TilePos tilePos, BitSet slimeChunkData) {
-        assert shouldRenderSlimeChunks(tilePos.biomeScale());
+        assert shouldRenderFeature(tilePos.biomeScale(), MapFeature.SLIME_CHUNK);
 
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
         int chunkSize = SectionPos.SECTION_SIZE / tilePos.biomeScale().val;
@@ -483,7 +494,8 @@ public class SeedMapRenderer {
     }
 
     public void drawPlayerIndicator(GuiGraphicsExtractor guiGraphicsExtractor) {
-        if (!this.shouldRenderFeature(MapFeature.PLAYER_ICON)) {
+        BiomeScale scale = getBiomeScale();
+        if (!this.shouldRenderFeature(scale, MapFeature.PLAYER_ICON)) {
             return;
         }
         QuartPos2f relPlayerQuart = QuartPos2f.fromQuartPos(QuartPos2.fromBlockPos(this.playerPos)).subtract(this.centerQuart);
@@ -525,7 +537,11 @@ public class SeedMapRenderer {
     }
 
     public void updateFeatureWidgets() {
+        BiomeScale biomeScale = getBiomeScale();
         this.featureWidgets.removeIf(widget -> {
+            if (!shouldRenderFeature(biomeScale, widget.feature)) {
+                return true;
+            }
             widget.updatePosition();
             return !widget.withinBounds();
         });

@@ -1,5 +1,7 @@
 package dev.xpple.seedmapper.util;
 
+import it.unimi.dsi.fastutil.HashCommon;
+
 import java.util.Map;
 
 public record SeedIdentifierWithDimension(SeedIdentifier seedIdentifier, int dimension) {
@@ -25,5 +27,11 @@ public record SeedIdentifierWithDimension(SeedIdentifier seedIdentifier, int dim
 
     public SeedIdentifierWithDimension withDimension(int dimension) {
         return new SeedIdentifierWithDimension(this.seedIdentifier, dimension);
+    }
+
+    @Override
+    public int hashCode() {
+        long key = ((long)this.seedIdentifier.hashCode() << 32) + this.dimension;
+        return Long.hashCode(HashCommon.murmurHash3(key));
     }
 }

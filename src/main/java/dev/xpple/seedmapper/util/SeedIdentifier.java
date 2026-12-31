@@ -2,6 +2,7 @@ package dev.xpple.seedmapper.util;
 
 import com.github.cubiomes.Cubiomes;
 import com.google.common.collect.ImmutableMap;
+import it.unimi.dsi.fastutil.HashCommon;
 
 import java.util.Collections;
 import java.util.Map;
@@ -65,5 +66,11 @@ public record SeedIdentifier(BiomeSeedIdentifier biomeSeedIdentifier, Map<String
             .put(structure, structureSalt)
             .buildKeepingLast();
         return new SeedIdentifier(this.biomeSeedIdentifier, customStructureSalts);
+    }
+
+    @Override
+    public int hashCode() {
+        long key = ((long)this.biomeSeedIdentifier.hashCode() << 32) + this.customStructureSalts.hashCode();
+        return Long.hashCode(HashCommon.murmurHash3(key));
     }
 }
