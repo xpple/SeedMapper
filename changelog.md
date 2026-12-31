@@ -1,7 +1,5 @@
 ## Changelog
-- Drastically optimised feature rendering in the seed map. Along with this, features can now be viewed up to biome scale 16, which is four times further zoomed out than before.
-- Fixed a bug where special feature textures were not being shown (like end cities with ships, or igloos with basements).
-- Fixed a biome bug in Minecraft version beta 1.7.
+- Backported 2.41.0 to 1.21.11.
 
 ## Mod compatibility
 |      | Mod JAR | Biomes | Structures | Loot | Ores | Slime chunks |
