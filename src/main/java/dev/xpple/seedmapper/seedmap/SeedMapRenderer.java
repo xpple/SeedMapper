@@ -15,7 +15,11 @@ import dev.xpple.seedmapper.util.SeedIdentifierWithDimension;
 import dev.xpple.seedmapper.util.TwoDTree;
 import dev.xpple.simplewaypoints.api.SimpleWaypointsAPI;
 import dev.xpple.simplewaypoints.api.Waypoint;
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.HashCommon;
+import it.unimi.dsi.fastutil.ints.IntObjectPair;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenCustomHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectIntPair;
 import it.unimi.dsi.fastutil.objects.ObjectIterator;
@@ -122,6 +126,22 @@ public class SeedMapRenderer {
     private final Object2ObjectMap<ObjectIntPair<TilePos>, Tile> biomeTileCache = new Object2ObjectOpenHashMap<>();
     private final Object2ObjectMap<TilePos, Tile> slimeChunkTileCache = new Object2ObjectOpenHashMap<>();
 
+    private final Object2ObjectMap<IntObjectPair<RegionPos>, ChunkPos> structurePositionsInRegion = new Object2ObjectOpenCustomHashMap<>(new Hash.Strategy<>() {
+        @Override
+        public int hashCode(@Nullable IntObjectPair<RegionPos> pair) {
+            if (pair == null) {
+                return 0;
+            }
+            long key = ((long)pair.leftInt() << 32) + pair.right().hashCode();
+            return Long.hashCode(HashCommon.murmurHash3(key));
+        }
+
+        @Override
+        public boolean equals(@Nullable IntObjectPair<RegionPos> a, @Nullable IntObjectPair<RegionPos> b) {
+            return Objects.equals(a, b);
+        }
+    });
+
     public SeedMapRenderer(SeedIdentifierWithDimension seedIdentifierWithDimension, BlockPos playerPos, Vec2 playerRotation, IntSupplier horizontalPadding, IntSupplier verticalPadding) {
         this(seedIdentifierWithDimension, playerPos, playerRotation, horizontalPadding, verticalPadding, false);
     }
@@ -150,20 +170,35 @@ public class SeedMapRenderer {
         return scales[scales.length - 1];
     }
 
-    public static boolean shouldRenderSlimeChunks(BiomeScale biomeScale) {
-        return biomeScale.val <= BiomeScale.SCALE_4.val;
+    public static boolean shouldRenderAnyFeatures(BiomeScale biomeScale) {
+        return biomeScale.val <= BiomeScale.SCALE_16.val;
     }
 
-    public static boolean shouldRenderFeatures(BiomeScale biomeScale) {
-        return biomeScale.val <= BiomeScale.SCALE_4.val;
+    public boolean shouldRenderFeature(BiomeScale scale, MapFeature feature) {
+        if (!Configs.ToggledFeatures.contains(feature)) {
+            return false;
+        }
+        if (!this.seedMapData.getAvailableFeatures().contains(feature)) {
+            return false;
+        }
+        if (scale.val <= BiomeScale.SCALE_4.val) {
+            return true;
+        }
+        // features that generate once per chunk using getStructurePos cause lag when zoomed out
+        return switch (feature) {
+            case DESERT_PYRAMID, OCEAN_RUIN, SHIPWRECK, MONUMENT, MANSION, OUTPOST, RUINED_PORTAL, RUINED_PORTAL_N,
+                 ANCIENT_CITY, VILLAGE, IGLOO, COPPER_ORE_VEIN, FORTRESS, BASTION, END_CITY, TRAIL_RUINS,
+                 TRIAL_CHAMBERS, ABANDONED_CAMP, WORLD_SPAWN, WAYPOINT, PLAYER_ICON, IRON_ORE_VEIN,
+                 JUNGLE_PYRAMID, SWAMP_HUT, STRONGHOLD -> true;
+            case TREASURE, MINESHAFT, DESERT_WELL, GEODE, NETHER_FOSSIL, END_GATEWAY, CANYON, SLIME_CHUNK -> false;
+        };
     }
 
     public void renderBiomes(GuiGraphics guiGraphics) {
         BiomeScale scale = getBiomeScale();
 
-        int tileSizePixels = TilePos.SIZE_PIXELS;
-        int horTileRadius = Math.ceilDiv(this.seedMapWidth, tileSizePixels) + 1;
-        int verTileRadius = Math.ceilDiv(this.seedMapHeight, tileSizePixels) + 1;
+        int horTileRadius = Mth.ceil(this.seedMapWidth * Configs.BlocksPerPixel / (2f * TilePos.SIZE_PIXELS * scale.val));
+        int verTileRadius = Mth.ceil(this.seedMapHeight * Configs.BlocksPerPixel / (2f * TilePos.SIZE_PIXELS * scale.val));
 
         TilePos centerTile = TilePos.fromQuartPos(QuartPos2.fromQuartPos2f(this.centerQuart), scale);
         for (int relTileX = -horTileRadius; relTileX <= horTileRadius; relTileX++) {
@@ -187,22 +222,17 @@ public class SeedMapRenderer {
     public void renderSlimeChunks(GuiGraphics guiGraphics) {
         BiomeScale scale = getBiomeScale();
 
-        if (!shouldRenderSlimeChunks(scale)) {
+        if (!this.shouldRenderFeature(scale, MapFeature.SLIME_CHUNK)) {
             return;
         }
 
-        int tileSizePixels = TilePos.SIZE_PIXELS;
-        int horTileRadius = Math.ceilDiv(this.seedMapWidth, tileSizePixels) + 1;
-        int verTileRadius = Math.ceilDiv(this.seedMapHeight, tileSizePixels) + 1;
+        int horTileRadius = Mth.ceil(this.seedMapWidth * Configs.BlocksPerPixel / (2f * TilePos.SIZE_PIXELS * scale.val));
+        int verTileRadius = Mth.ceil(this.seedMapHeight * Configs.BlocksPerPixel / (2f * TilePos.SIZE_PIXELS * scale.val));
 
         TilePos centerTile = TilePos.fromQuartPos(QuartPos2.fromQuartPos2f(this.centerQuart), scale);
         for (int relTileX = -horTileRadius; relTileX <= horTileRadius; relTileX++) {
             for (int relTileZ = -verTileRadius; relTileZ <= verTileRadius; relTileZ++) {
                 TilePos tilePos = centerTile.add(relTileX, relTileZ);
-                // compute slime chunks and store in texture
-                if (!this.seedMapData.getAvailableFeatures().contains(MapFeature.SLIME_CHUNK) || !Configs.ToggledFeatures.contains(MapFeature.SLIME_CHUNK)) {
-                    continue;
-                }
                 BitSet slimeChunkData = this.seedMapData.getSlimeChunkData(tilePos);
                 if (slimeChunkData != null) {
                     Tile tile = this.slimeChunkTileCache.computeIfAbsent(tilePos, _ -> this.createSlimeChunkTile(tilePos, slimeChunkData));
@@ -215,19 +245,16 @@ public class SeedMapRenderer {
     public void renderFeatures(GuiGraphics guiGraphics) {
         BiomeScale scale = getBiomeScale();
 
-        if (!shouldRenderFeatures(scale)) {
+        if (!shouldRenderAnyFeatures(scale)) {
             return;
         }
 
-        int tileSizePixels = TilePos.SIZE_PIXELS;
-        int horTileRadius = Math.ceilDiv(this.seedMapWidth, tileSizePixels) + 1;
-        int verTileRadius = Math.ceilDiv(this.seedMapHeight, tileSizePixels) + 1;
+        int horTileRadius = Mth.ceil(this.seedMapWidth * Configs.BlocksPerPixel / (2f * TilePos.SIZE_PIXELS * scale.val));
+        int verTileRadius = Mth.ceil(this.seedMapHeight * Configs.BlocksPerPixel / (2f * TilePos.SIZE_PIXELS * scale.val));
 
         TilePos centerTile = TilePos.fromQuartPos(QuartPos2.fromQuartPos2f(this.centerQuart), scale);
 
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * scale.val);
-        int horChunkRadius = chunksPerTile * horTileRadius;
-        int verChunkRadius = chunksPerTile * verTileRadius;
 
         SeedIdentifierWithDimension seedIdentifierWithDimension = this.seedMapData.getSeedIdentifierWithDimension();
 
@@ -235,10 +262,13 @@ public class SeedMapRenderer {
             MemorySegment structurePos = Pos.allocate(tempArena);
 
             // compute structures
-            Configs.ToggledFeatures.stream()
-                .filter(this.seedMapData.getAvailableFeatures()::contains)
+            this.seedMapData.getAvailableFeatures().stream()
+                .filter(Configs.ToggledFeatures::contains)
                 .filter(f -> f.getStructureId() != -1)
                 .forEach(feature -> {
+                    if (!shouldRenderFeature(scale, feature)) {
+                        return;
+                    }
                     int structure = feature.getStructureId();
                     MemorySegment structureConfig = this.seedMapData.getStructureConfig(structure);
                     if (structureConfig == null) {
@@ -246,19 +276,24 @@ public class SeedMapRenderer {
                     }
                     int regionSize = StructureConfig.regionSize(structureConfig);
                     RegionPos centerRegion = RegionPos.fromQuartPos(QuartPos2.fromQuartPos2f(this.centerQuart), regionSize);
-                    int horRegionRadius = Math.ceilDiv(horChunkRadius, regionSize);
-                    int verRegionRadius = Math.ceilDiv(verChunkRadius, regionSize);
+                    int horRegionRadius = Mth.ceil(this.seedMapWidth * Configs.BlocksPerPixel / (2f * SectionPos.sectionToBlockCoord(regionSize)));
+                    int verRegionRadius = Mth.ceil(this.seedMapHeight * Configs.BlocksPerPixel / (2f * SectionPos.sectionToBlockCoord(regionSize)));
                     StructureChecks.GenerationCheck generationCheck = StructureChecks.getGenerationCheck(structure);
                     for (int relRegionX = -horRegionRadius; relRegionX <= horRegionRadius; relRegionX++) {
                         for (int relRegionZ = -verRegionRadius; relRegionZ <= verRegionRadius; relRegionZ++) {
                             RegionPos regionPos = centerRegion.add(relRegionX, relRegionZ);
-                            if (Cubiomes.getStructurePos(structure, seedIdentifierWithDimension.version(), seedIdentifierWithDimension.seed(), regionPos.x(), regionPos.z(), structurePos) == 0) {
+                            ChunkPos chunkPos = this.structurePositionsInRegion.computeIfAbsent(IntObjectPair.of(structure, regionPos), _ -> {
+                                if (Cubiomes.getStructurePos(structure, seedIdentifierWithDimension.version(), seedIdentifierWithDimension.seed(), regionPos.x(), regionPos.z(), structurePos) == 0) {
+                                    return null;
+                                }
+                                return new ChunkPos(SectionPos.blockToSectionCoord(Pos.x(structurePos)), SectionPos.blockToSectionCoord(Pos.z(structurePos)));
+                            });
+                            if (chunkPos == null) {
                                 continue;
                             }
-                            ChunkPos chunkPos = new ChunkPos(SectionPos.blockToSectionCoord(Pos.x(structurePos)), SectionPos.blockToSectionCoord(Pos.z(structurePos)));
 
                             ChunkStructureData chunkStructureData = this.seedMapData.getChunkStructureData(chunkPos);
-                            StructureData data = this.seedMapData.getStructureData(chunkStructureData, feature, regionPos, structurePos, generationCheck);
+                            StructureData data = this.seedMapData.getStructureData(chunkStructureData, feature, regionPos, generationCheck);
                             if (data == null) {
                                 continue;
                             }
@@ -271,7 +306,7 @@ public class SeedMapRenderer {
         guiGraphics.nextStratum();
 
         // draw strongholds
-        if (this.seedMapData.getAvailableFeatures().contains(MapFeature.STRONGHOLD) && Configs.ToggledFeatures.contains(MapFeature.STRONGHOLD)) {
+        if (this.shouldRenderFeature(scale, MapFeature.STRONGHOLD)) {
             TwoDTree tree = this.seedMapData.getStrongholdData();
             if (tree != null) {
                 for (BlockPos strongholdPos : tree) {
@@ -281,8 +316,7 @@ public class SeedMapRenderer {
         }
 
         // compute ore veins
-        if ((this.seedMapData.getAvailableFeatures().contains(MapFeature.COPPER_ORE_VEIN) || this.seedMapData.getAvailableFeatures().contains(MapFeature.IRON_ORE_VEIN))
-            && (Configs.ToggledFeatures.contains(MapFeature.COPPER_ORE_VEIN) || Configs.ToggledFeatures.contains(MapFeature.IRON_ORE_VEIN))) {
+        if (this.shouldRenderFeature(scale, MapFeature.COPPER_ORE_VEIN) || this.shouldRenderFeature(scale, MapFeature.IRON_ORE_VEIN)) {
             for (int relTileX = -horTileRadius; relTileX <= horTileRadius; relTileX++) {
                 for (int relTileZ = -verTileRadius; relTileZ <= verTileRadius; relTileZ++) {
                     TilePos tilePos = centerTile.add(relTileX, relTileZ);
@@ -298,7 +332,7 @@ public class SeedMapRenderer {
         }
 
         // compute canyons
-        if ((this.seedMapData.getAvailableFeatures().contains(MapFeature.CANYON)) && Configs.ToggledFeatures.contains(MapFeature.CANYON)) {
+        if (this.shouldRenderFeature(scale, MapFeature.CANYON)) {
             for (int relTileX = -horTileRadius; relTileX <= horTileRadius; relTileX++) {
                 for (int relTileZ = -verTileRadius; relTileZ <= verTileRadius; relTileZ++) {
                     TilePos tilePos = centerTile.add(relTileX, relTileZ);
@@ -316,7 +350,7 @@ public class SeedMapRenderer {
         }
 
         // draw waypoints
-        if (this.seedMapData.getAvailableFeatures().contains(MapFeature.WAYPOINT) && Configs.ToggledFeatures.contains(MapFeature.WAYPOINT)) {
+        if (this.shouldRenderFeature(scale, MapFeature.WAYPOINT)) {
             SimpleWaypointsAPI waypointsApi = SimpleWaypointsAPI.getInstance();
             String identifier = waypointsApi.getWorldIdentifier(minecraft);
             if (identifier != null) {
@@ -347,7 +381,7 @@ public class SeedMapRenderer {
         }
 
         // calculate spawn point
-        if (this.seedMapData.getAvailableFeatures().contains(MapFeature.WORLD_SPAWN) && Configs.ToggledFeatures.contains(MapFeature.WORLD_SPAWN)) {
+        if (this.shouldRenderFeature(scale, MapFeature.WORLD_SPAWN)) {
             BlockPos spawnPoint = this.seedMapData.getSpawn();
             this.addFeatureWidget(MapFeature.WORLD_SPAWN, spawnPoint);
         }
@@ -415,7 +449,7 @@ public class SeedMapRenderer {
     }
 
     private Tile createSlimeChunkTile(TilePos tilePos, BitSet slimeChunkData) {
-        assert shouldRenderSlimeChunks(tilePos.biomeScale());
+        assert shouldRenderFeature(tilePos.biomeScale(), MapFeature.SLIME_CHUNK);
 
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
         int chunkSize = LevelChunkSection.SECTION_WIDTH / tilePos.biomeScale().val;
@@ -463,7 +497,8 @@ public class SeedMapRenderer {
     }
 
     public void drawPlayerIndicator(GuiGraphics guiGraphics) {
-        if (!this.seedMapData.getAvailableFeatures().contains(MapFeature.PLAYER_ICON) || !Configs.ToggledFeatures.contains(MapFeature.PLAYER_ICON)) {
+        BiomeScale scale = getBiomeScale();
+        if (!this.shouldRenderFeature(scale, MapFeature.PLAYER_ICON)) {
             return;
         }
         QuartPos2f relPlayerQuart = QuartPos2f.fromQuartPos(QuartPos2.fromBlockPos(this.playerPos)).subtract(this.centerQuart);
@@ -505,7 +540,11 @@ public class SeedMapRenderer {
     }
 
     public void updateFeatureWidgets() {
+        BiomeScale biomeScale = getBiomeScale();
         this.featureWidgets.removeIf(widget -> {
+            if (!shouldRenderFeature(biomeScale, widget.feature)) {
+                return true;
+            }
             widget.updatePosition();
             return !widget.withinBounds();
         });

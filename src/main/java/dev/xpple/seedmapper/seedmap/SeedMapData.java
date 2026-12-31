@@ -48,7 +48,6 @@ import java.util.BitSet;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.OptionalInt;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.ToIntBiFunction;
 import java.util.stream.IntStream;
@@ -170,8 +169,8 @@ public class SeedMapData {
         return this.structureCache.computeIfAbsent(chunkPos, _ -> new ChunkStructureData(chunkPos, new Int2ObjectArrayMap<>()));
     }
 
-    public @Nullable StructureData getStructureData(ChunkStructureData chunkStructureData, MapFeature feature, RegionPos regionPos, MemorySegment structurePos, StructureChecks.GenerationCheck generationCheck) {
-        return chunkStructureData.structures().computeIfAbsent(feature.getStructureId(), _ -> this.calculateStructureData(feature, regionPos, structurePos, generationCheck));
+    public @Nullable StructureData getStructureData(ChunkStructureData chunkStructureData, MapFeature feature, RegionPos regionPos, StructureChecks.GenerationCheck generationCheck) {
+        return chunkStructureData.structures().computeIfAbsent(feature.getStructureId(), _ -> this.calculateStructureData(feature, regionPos, generationCheck));
     }
 
     public @Nullable TwoDTree getStrongholdData() {
@@ -217,8 +216,6 @@ public class SeedMapData {
     }
 
     private BitSet calculateSlimeChunkData(TilePos tilePos) {
-        assert SeedMapRenderer.shouldRenderSlimeChunks(tilePos.biomeScale());
-
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
         BitSet slimeChunks = new BitSet(chunksPerTile * chunksPerTile);
         ChunkPos chunkPos = tilePos.toChunkPos();
@@ -231,24 +228,22 @@ public class SeedMapData {
         return slimeChunks;
     }
 
-    private @Nullable StructureData calculateStructureData(MapFeature feature, RegionPos regionPos, MemorySegment structurePos, StructureChecks.GenerationCheck generationCheck) {
-        if (!generationCheck.check(this.structureTerrainNoise, regionPos.x(), regionPos.z(), structurePos)) {
-            return null;
-        }
+    private @Nullable StructureData calculateStructureData(MapFeature feature, RegionPos regionPos, StructureChecks.GenerationCheck generationCheck) {
+        try (Arena tempArena = Arena.ofConfined()) {
+            MemorySegment structurePos = Pos.allocate(tempArena);
+            if (!generationCheck.check(this.structureTerrainNoise, regionPos.x(), regionPos.z(), structurePos)) {
+                return null;
+            }
 
-        BlockPos pos = new BlockPos(Pos.x(structurePos), 0, Pos.z(structurePos));
-        OptionalInt optionalBiome = getBiome(QuartPos2.fromBlockPos(pos), SeedMapData.DEFAULT_BIOME_SCALE);
-        MapFeature.Texture texture;
-        if (optionalBiome.isEmpty()) {
-            texture = feature.getDefaultTexture();
-        } else {
-            texture = feature.getVariantTexture(this.structureTerrainNoise, this.seedIdentifierWithDimension, pos.getX(), pos.getZ(), optionalBiome.getAsInt());
+            BlockPos pos = new BlockPos(Pos.x(structurePos), 0, Pos.z(structurePos));
+            int biome = getBiome(QuartPos2.fromBlockPos(pos), SeedMapData.DEFAULT_BIOME_SCALE);
+            MapFeature.Texture texture = feature.getVariantTexture(this.structureTerrainNoise, this.seedIdentifierWithDimension, pos.getX(), pos.getZ(), biome);
+            return new StructureData(pos, texture);
         }
-        return new StructureData(pos, texture);
     }
 
     private @Nullable OreVeinData calculateOreVein(TilePos tilePos) {
-        assert SeedMapRenderer.shouldRenderFeatures(tilePos.biomeScale());
+        assert SeedMapRenderer.shouldRenderAnyFeatures(tilePos.biomeScale());
 
         ChunkPos chunkPos = tilePos.toChunkPos();
         int chunksPerTile = SectionPos.blockToSectionCoord(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
@@ -281,11 +276,11 @@ public class SeedMapData {
     }
 
     private BitSet calculateCanyonData(TilePos tilePos) {
-        assert SeedMapRenderer.shouldRenderFeatures(tilePos.biomeScale());
+        assert SeedMapRenderer.shouldRenderAnyFeatures(tilePos.biomeScale());
 
         ToIntBiFunction<Integer, Integer> biomeFunction;
         if (this.version <= Cubiomes.MC_1_17()) {
-            biomeFunction = (chunkX, chunkZ) -> getBiome(new QuartPos2(QuartPos.fromSection(chunkX), QuartPos.fromSection(chunkZ)), SeedMapData.DEFAULT_BIOME_SCALE).orElseGet(() -> Cubiomes.getBiomeAt(this.biomeGenerator, 4, chunkX << 2, 0, chunkZ << 2));
+            biomeFunction = (chunkX, chunkZ) -> getBiome(new QuartPos2(QuartPos.fromSection(chunkX), QuartPos.fromSection(chunkZ)), SeedMapData.DEFAULT_BIOME_SCALE);
         } else {
             biomeFunction = (_, _) -> -1;
         }
@@ -326,19 +321,20 @@ public class SeedMapData {
         return 64;
     }
 
-    public OptionalInt getBiome(QuartPos2 pos, BiomeScale biomeScale) {
+    public int getBiome(QuartPos2 pos, BiomeScale biomeScale) {
         TilePos tilePos = TilePos.fromQuartPos(pos, biomeScale);
         ObjectIntPair<TilePos> pair = ObjectIntPair.of(tilePos, this.getBiomeYHeight());
         int[] biomeCache = this.biomeCache.get(pair);
         if (biomeCache == null) {
-            return OptionalInt.empty();
+            // TODO cache?
+            return Cubiomes.getBiomeAt(this.biomeGenerator, BiomeScale.SCALE_4.val, pos.x(), 384, pos.z());
         }
         QuartPos2 quartPos = QuartPos2.fromTilePos(tilePos);
         QuartPos2 relQuartPos = pos.subtract(quartPos);
         int quartsPerTile = QuartPos.fromBlock(TilePos.SIZE_PIXELS * tilePos.biomeScale().val);
         int cacheX = Math.floorDiv(relQuartPos.x() * TilePos.SIZE_PIXELS, quartsPerTile);
         int cacheZ = Math.floorDiv(relQuartPos.z() * TilePos.SIZE_PIXELS, quartsPerTile);
-        return OptionalInt.of(biomeCache[cacheZ * TilePos.SIZE_PIXELS + cacheX]);
+        return biomeCache[cacheZ * TilePos.SIZE_PIXELS + cacheX];
     }
 
     private BlockPos calculateSpawnData() {
